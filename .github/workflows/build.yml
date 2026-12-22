@@ -46,9 +46,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MCP Registry metadata validation failed.' }
 
       # The quick self-test covers only environment-independent behavior: key-name
-      # resolution, gamepad name mapping, pipe deadlines/cancellation, MCP stdio,
-      # launch quoting, session identity, desktop reference/worker limits, report
-      # escaping and readable child-session APIs. Live accessibility uses the
+      # resolution, gamepad name mapping, pipe deadlines/cancellation, elevated-launch
+      # payload and session/account checks, MCP stdio, launch quoting, session identity,
+      # desktop reference/worker limits, report escaping and readable child-session APIs.
+      # Live accessibility uses the
       # opt-in scripts/test-desktop.ps1 fixture inside an existing seat.
       # Screen capture and the Task Scheduler hand-off run in the environment-selftest
       # job below; the ViGEm gamepad needs a driver, so it is left to `anode selftest`

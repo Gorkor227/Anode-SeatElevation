@@ -136,6 +136,7 @@ internal static class SelfTest
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
             return "startup connection attempts can be interrupted by stop";
         });
+        Check(results, "elevated launch validation", ElevatedLaunchChecks.PayloadAndValidation);
         Check(results, "launch arguments", TransportChecks.LaunchArguments);
         Check(results, "Steam launch guard", DiagnosticsChecks.SteamLaunchGuard);
         Check(results, "run behind a Windows prompt", DiagnosticsChecks.PendingLaunch);

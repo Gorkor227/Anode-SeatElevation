@@ -46,7 +46,7 @@ internal static partial class Cli
         }
 
         // Resolve before any role logs, including scheduled and elevated launches.
-        if (command is "up" or "start" or "rendering" or "__seat-host" or "__apply-setup" or "__log-probe")
+        if (command is "up" or "start" or "rendering" or "__seat-host" or "__apply-setup" or "__launch-elevated" or "__log-probe")
         {
             try
             {
@@ -84,6 +84,8 @@ internal static partial class Cli
                 return PointerIsolation.Watch(rest);
             case "__apply-setup":
                 return ApplySetupElevated(rest);
+            case "__launch-elevated":
+                return ElevatedProgramLauncher.RunHelper(rest);
             case "mcp":
                 return Mcp.McpServer.Run(_agentId).GetAwaiter().GetResult();
         }
@@ -529,12 +531,18 @@ internal static partial class Cli
 
     private static async Task<int> RunProgram(string[] args)
     {
-        var payload = new JsonObject { ["path"] = args[0] };
-        if (args.Length > 1) payload["args"] = new JsonArray(args.Skip(1).Select(a => (JsonNode)a!).ToArray());
+        bool elevated = args[0].Equals("--elevated", StringComparison.OrdinalIgnoreCase);
+        int programIndex = elevated ? 1 : 0;
+        string[] programArguments = args.Skip(programIndex + 1).ToArray();
+        string op = elevated ? "run.elevated" : "run";
+        var payload = new JsonObject { ["path"] = args[programIndex] };
+        if (programArguments.Length > 0)
+            payload["args"] = new JsonArray(programArguments.Select(argument => (JsonNode)JsonValue.Create(argument)!).ToArray());
+        if (elevated) payload["timeoutMs"] = 170_000;
 
-        using var client = await Connect("run", payload);
+        using var client = await Connect(op, payload);
         if (client is null) return NotRunning();
-        return Report(await RequestAsync(client, "run", payload));
+        return Report(await RequestAsync(client, op, payload, elevated ? 180_000 : 60_000));
     }
 
     /// <summary>The <c>steam</c> launch request, validated before any daemon is reached; null for status.</summary>
@@ -914,8 +922,10 @@ internal static partial class Cli
                 + "restart recovery.")),
 
         Row("Work in the seat", "run", null, 0,
-            "Everything after the program goes to it unchanged. Use a full path, a shortcut or anything Windows can open.",
-            ("anode run <program> [args]", "start a program inside the seat")),
+            "Start a normal program with the usual seat permissions, or explicitly request administrator rights for one executable. "
+                + "The elevated form asks for confirmation on the parent desktop, then shows the Windows UAC prompt. The daemon and seat host stay unelevated.",
+            ("anode run <program> [args]", "start a program inside the seat"),
+            ("anode run --elevated <exe> [args]", "start one executable as administrator in the seat after explicit confirmation")),
         Row("Work in the seat", "steam", "force exe=", 1,
             "The app id is the number in the game's Steam store URL. The game uses the Steam client on your desktop, which "
             + "stays there; if Steam is not running, it starts there minimized. --exe names the program to start, absolute or "
@@ -1227,7 +1237,10 @@ internal static partial class Cli
     /// </summary>
     internal static bool AsksHelp(string command, string[] rest)
     {
-        if (command is "run" or "type" or "key") return rest.Length > 0 && IsHelp(rest[0]);
+        if (command == "run")
+            return rest.Length > 0 && (IsHelp(rest[0])
+                || rest[0].Equals("--elevated", StringComparison.OrdinalIgnoreCase) && rest.Length > 1 && IsHelp(rest[1]));
+        if (command is "type" or "key") return rest.Length > 0 && IsHelp(rest[0]);
         for (int i = 0; i < rest.Length && rest[i] != "--"; i++)
         {
             if (i > 0 && rest[i - 1].ToLowerInvariant() is "--value" or "--query" or "--text" or "--name" or "--env") continue;
@@ -1250,6 +1263,8 @@ internal static partial class Cli
             if (name == "android") AndroidRequest(args);
             if (name is "run" or "type" && args.Length == 0)
                 throw new UsageException(name == "run" ? "run requires a program." : "type requires text.");
+            if (name == "run" && args[0].Equals("--elevated", StringComparison.OrdinalIgnoreCase) && args.Length < 2)
+                throw new UsageException("run --elevated requires an executable path.");
             if (name == "type") TypeRequest(args);
             if (name == "key" && args.Length != 1)
                 throw new UsageException("key takes one chord, such as ctrl+shift+esc; join keys with + and no spaces.");

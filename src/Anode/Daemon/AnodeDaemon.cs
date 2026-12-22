@@ -808,6 +808,11 @@ internal sealed class AnodeDaemon : IDisposable
                 return JsonLine.Ok(Core.Gamepad.PadIsolation.DesktopView(
                     (request["devices"] as JsonArray ?? new JsonArray()).Select(device => device?.ToString() ?? "")));
 
+            case "run.elevated":
+                // Broker here, not in the child session: both the Anode confirmation and
+                // Windows UAC prompt must appear on the parent desktop.
+                return LaunchElevatedProgram(request);
+
             case "doctor":
             {
                 var array = new JsonArray();
@@ -856,6 +861,45 @@ internal sealed class AnodeDaemon : IDisposable
             default:
                 return await ForwardToSeatAsync(op, request).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Starts one explicitly selected executable in the current child session after
+    /// an Anode confirmation on the parent desktop and Windows UAC approval.
+    /// The daemon stays unelevated; only the one-shot helper and requested app are elevated.
+    /// </summary>
+    private JsonObject LaunchElevatedProgram(JsonObject request)
+    {
+        if (!_hostReady || _stopRequested || _sessionId is not uint session)
+            return JsonLine.Fail("The Anode seat is not ready. Check Anode status before requesting an elevated launch.");
+        if (ChildSession.TryGetId() != session || session == ChildSession.CurrentSessionId())
+            return JsonLine.Fail("The current Anode child session could not be verified; no elevated program was started.");
+
+        string? path = request.Str("path");
+        if (path is null) return JsonLine.Fail("run --elevated requires an .exe path.");
+
+        string[] arguments;
+        if (request["args"] is JsonArray rawArguments)
+        {
+            if (rawArguments.Count > 256) return JsonLine.Fail("An elevated launch accepts at most 256 arguments.");
+            var parsed = new List<string>(rawArguments.Count);
+            foreach (var node in rawArguments)
+            {
+                if (node is not JsonValue value || !value.TryGetValue<string>(out string? argument) || argument is null)
+                    return JsonLine.Fail("Every elevated launch argument must be a string.");
+                parsed.Add(argument);
+            }
+            arguments = parsed.ToArray();
+        }
+        else if (request.ContainsKey("args"))
+            return JsonLine.Fail("Elevated launch args must be an array of strings.");
+        else
+            arguments = Array.Empty<string>();
+
+        string workingDirectory = request.Str("cwd")
+            ?? (Path.IsPathFullyQualified(path) ? Path.GetDirectoryName(path) : null)
+            ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return ElevatedProgramLauncher.LaunchForSeat(session, path, arguments, workingDirectory);
     }
 
     /// <summary>
