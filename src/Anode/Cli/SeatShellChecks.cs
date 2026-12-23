@@ -13,6 +13,8 @@ internal static class SeatShellChecks
 
     public static string Configuration()
     {
+        Require(!SeatShell.ManifestRequestsElevation(Env.ExecutablePath),
+            "Anode's own asInvoker manifest was misclassified as requesting elevation");
         const string executable = @"C:\Program Files\Anode\anode.exe";
         const string state = @"C:\Users\tester\AppData\Local\Anode State";
         string command = SeatShell.BuildStartProgram(executable, "main", state);
