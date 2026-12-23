@@ -232,6 +232,34 @@ internal static class DiagnosticsChecks
                 Dispatch.Set(secured, "AudioRedirectionMode", mode);
                 Require(Convert.ToInt32(Dispatch.Get(secured, "AudioRedirectionMode")) == mode, "audio redirection setting did not round-trip");
             }
+
+            // This is the session-scoped alternative to changing Winlogon\\Shell:
+            // configure it on the RDP client before Connect, then restore the object without connecting.
+            // The test must prove that the exact non-scriptable control used by Anode exposes both properties.
+            object shellSettings = Dispatch.Get(control, "SecuredSettings")
+                ?? throw new InvalidOperationException("the Remote Desktop control did not expose SecuredSettings for a per-session start program");
+            string originalStartProgram = Dispatch.Get(shellSettings, "StartProgram") as string ?? string.Empty;
+            string originalWorkDir = Dispatch.Get(shellSettings, "WorkDir") as string ?? string.Empty;
+            string probeProgram = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+            string probeWorkDir = Environment.SystemDirectory;
+            try
+            {
+                Dispatch.Set(shellSettings, "StartProgram", probeProgram);
+                Dispatch.Set(shellSettings, "WorkDir", probeWorkDir);
+                Require(string.Equals(Dispatch.Get(shellSettings, "StartProgram") as string, probeProgram, StringComparison.OrdinalIgnoreCase),
+                    "the per-session StartProgram property did not round-trip");
+                Require(string.Equals(Dispatch.Get(shellSettings, "WorkDir") as string, probeWorkDir, StringComparison.OrdinalIgnoreCase),
+                    "the per-session WorkDir property did not round-trip");
+            }
+            finally
+            {
+                Dispatch.Set(shellSettings, "StartProgram", originalStartProgram);
+                Dispatch.Set(shellSettings, "WorkDir", originalWorkDir);
+                if (Marshal.IsComObject(shellSettings)) Marshal.FinalReleaseComObject(shellSettings);
+                if (Marshal.IsComObject(secured)) Marshal.FinalReleaseComObject(secured);
+                if (Marshal.IsComObject(advanced)) Marshal.FinalReleaseComObject(advanced);
+            }
+
             // A display change is late bound: the name must resolve on this Windows build. It is looked up, never called.
             var names = (IDispatchNames)control;
             var none = Guid.Empty;
@@ -244,8 +272,8 @@ internal static class DiagnosticsChecks
                 settings.SetProperty("DesktopScaleFactor", ref value);
                 Require(Convert.ToUInt32(settings.GetProperty("DesktopScaleFactor")) == scale, "the seat's scaling did not round-trip");
             }
-            return "real COM child-session, audio, scaling and credential-prompt settings round-trip and the live display change resolves; "
-                + "no connection, audio or credential prompt opened";
+            return "real COM child-session, audio, scaling, credential-prompt and per-session StartProgram/WorkDir settings round-trip; "
+                + "no connection, shell program, audio or credential prompt opened";
         }
         finally { Marshal.FinalReleaseComObject(control); }
     }
