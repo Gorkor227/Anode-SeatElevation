@@ -351,9 +351,11 @@ internal static class SeatShell
             KeyDown += OnShellKeyDown;
             FormClosing += (_, e) =>
             {
-                if (_stopping) return;
+                if (_stopping || e.CloseReason is CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing or CloseReason.ApplicationExitCall)
+                    return;
                 e.Cancel = true;
-                WindowState = FormWindowState.Minimized;
+                MessageBox.Show("Anode Shell 是 Seat 的桌面。使用任务栏中的“停止 Seat”结束整个会话。", "Anode Shell",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             Log.Info($"Anode Shell started in session {Process.GetCurrentProcess().SessionId}; desktop shortcuts={_desktopItems.Count}, start items={_allStartItems.Count}");
         }
