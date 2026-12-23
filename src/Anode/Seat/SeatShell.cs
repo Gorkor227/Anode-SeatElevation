@@ -191,8 +191,9 @@ internal static class SeatShell
             string icon = Convert.ToString(link.IconLocation) ?? "";
             string iconPath = icon.Split(',')[0].Trim().Trim('"');
             if (iconPath.Length == 0) iconPath = target;
-            target = Environment.ExpandEnvironmentVariables(target.Trim().Trim('"'));
+            target = ResolveTargetPath(Environment.ExpandEnvironmentVariables(target.Trim().Trim('"')));
             working = Environment.ExpandEnvironmentVariables(working.Trim().Trim('"'));
+            iconPath = Environment.ExpandEnvironmentVariables(iconPath);
             return new LaunchItem(name, shortcutPath, target, arguments, working, iconPath);
         }
         catch (Exception ex)
@@ -205,6 +206,28 @@ internal static class SeatShell
             ReleaseCom(shortcut);
             ReleaseCom(wsh);
         }
+    }
+
+    private static string ResolveTargetPath(string target)
+    {
+        if (string.IsNullOrWhiteSpace(target) || Path.IsPathFullyQualified(target) || Uri.IsWellFormedUriString(target, UriKind.Absolute))
+            return target;
+
+        string[] search = (Environment.GetEnvironmentVariable("PATH") ?? "")
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Prepend(Environment.SystemDirectory)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        foreach (string directory in search)
+        {
+            try
+            {
+                string candidate = Path.GetFullPath(Path.Combine(directory.Trim().Trim('"'), target));
+                if (File.Exists(candidate)) return candidate;
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { }
+        }
+        return target;
     }
 
     private static IEnumerable<string> ShortcutFiles(string folder)
