@@ -255,9 +255,6 @@ internal static class DiagnosticsChecks
             {
                 Dispatch.Set(shellSettings, "StartProgram", originalStartProgram);
                 Dispatch.Set(shellSettings, "WorkDir", originalWorkDir);
-                if (Marshal.IsComObject(shellSettings)) Marshal.FinalReleaseComObject(shellSettings);
-                if (Marshal.IsComObject(secured)) Marshal.FinalReleaseComObject(secured);
-                if (Marshal.IsComObject(advanced)) Marshal.FinalReleaseComObject(advanced);
             }
 
             // A display change is late bound: the name must resolve on this Windows build. It is looked up, never called.
