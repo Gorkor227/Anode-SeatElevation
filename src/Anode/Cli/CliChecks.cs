@@ -184,6 +184,7 @@ internal static class CliChecks
         {
             new[] { "setup" }, new[] { "setup", "--fps", "60", "--gpu" }, new[] { "setup", "--fps=60" }, new[] { "setup", "--undo" },
             new[] { "start", "--hidden", "--width", "1920", "--height", "1080", "--audio" },
+            new[] { "start", "--anode-shell" }, new[] { "up", "--anode-shell" },
             new[] { "up", "--state-dir", @"C:\Anode logs", "--hidden", "--state-dir", @"C:\x" }, new[] { "start", "-hidden" },
             new[] { "selftest", "--quick" }, new[] { "self-test", "--no-gamepad", "--no-scheduler" }, new[] { "kill" }, new[] { "stop" },
             new[] { "control" }, new[] { "control", "take" }, new[] { "doctor", "--json" }, new[] { "status", "--json" },
