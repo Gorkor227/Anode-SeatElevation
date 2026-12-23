@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Anode.Core.Bridge;
+using Anode.Core.Display;
 using Anode.Core.Launch;
 using Anode.Core.Session;
 using Anode.Core.Util;
@@ -337,10 +338,11 @@ internal static partial class Cli
     private static int Up(string[] args)
     {
         var options = new Args(args);
+        var measuredDisplay = SeatDisplay.Measure();
         var seat = new SeatOptions
         {
-            Width = options.Int("width") ?? 1280,
-            Height = options.Int("height") ?? 720,
+            Width = options.Int("width") ?? measuredDisplay.Width,
+            Height = options.Int("height") ?? measuredDisplay.Height,
             Audio = options.Flag("audio"),
             ShareClipboard = options.Flag("clipboard"),
             CaptureWindowsKeys = options.Flag("winkeys"),
@@ -350,7 +352,8 @@ internal static partial class Cli
             ShowWindow = !options.Flag("hidden"),
             KeepSeatOnExit = options.Flag("keep"),
             PromptForCredentials = options.Flag("sign-in"),
-            ConfigureBackgroundRendering = !options.Flag("no-background-rendering")
+            ConfigureBackgroundRendering = !options.Flag("no-background-rendering"),
+            UseAnodeShell = options.Flag("anode-shell")
         };
         return AnodeDaemon.Run(seat);
     }
@@ -370,6 +373,8 @@ internal static partial class Cli
                 if (options.Value("width") is not null || options.Value("height") is not null || options.Value("scale") is not null)
                     Console.Error.WriteLine("Anode is already running, so --width, --height and --scale do not apply. Change the running seat's display "
                         + "with `anode display WIDTHxHEIGHT [--scale N]` while holding the desktop lease.");
+                if (options.Flag("anode-shell"))
+                    Console.Error.WriteLine("Anode is already running, so --anode-shell does not apply. Run `anode quit`, then start it again with `anode start --anode-shell`.");
                 return Report(await RequestAsync(already, "seat.start", timeoutMs: 180_000));
             }
         }
@@ -842,7 +847,7 @@ internal static partial class Cli
         string? Notes, int Words, string[]? Options);
 
     private const string SeatOptionList =
-        "hidden width# height# scale# no-scaling audio clipboard winkeys control sign-in no-background-rendering state-dir= keep";
+        "hidden width# height# scale# no-scaling audio clipboard winkeys control sign-in no-background-rendering state-dir= keep anode-shell";
 
     private static CommandHelp Row(string group, string names, string? options, int words, string? notes,
         params (string Usage, string Text)[] lines) =>
@@ -1063,7 +1068,7 @@ internal static partial class Cli
     private static readonly (string Option, string Text)[] SeatOptionHelp =
     {
         ("--hidden", "keep the viewer closed"),
-        ("--width N --height N", "seat resolution, default 1280x720; `anode display` changes it later"),
+        ("--width N --height N", "seat resolution, default to the current primary display; `anode display` changes it later"),
         ("--scale N", "Windows scaling percentage for the seat, such as 150"),
         ("--no-scaling", "show the seat at its own size instead of fitting it to the viewer"),
         ("--audio", "play the seat's sound on this computer (off by default)"),
@@ -1073,7 +1078,8 @@ internal static partial class Cli
         ("--sign-in", "ask Windows for seat credentials without signing you out"),
         ("--no-background-rendering", "leave the per-user RDP rendering preference unchanged"),
         ("--state-dir PATH", "absolute directory for logs when starting a new daemon"),
-        ("--keep", "leave the seat running when Anode exits")
+        ("--keep", "leave the seat running when Anode exits"),
+        ("--anode-shell", "use Anode Shell as the child session's desktop instead of the Windows shell")
     };
 
     private const int HelpWidth = 100, UsageColumn = 29;
