@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Anode.Core.Util;
 using Anode.Seat;
 
@@ -42,13 +41,6 @@ internal static class RdpShellSettings
                 ? "configured Anode Shell as the child-session RDP start program; no Winlogon shell setting was changed"
                 : "cleared the per-session RDP StartProgram; Windows will start the configured session shell");
             return (actualStart, actualWork);
-        }
-        finally
-        {
-            if (secured is not null && Marshal.IsComObject(secured))
-            {
-                try { Marshal.FinalReleaseComObject(secured); } catch { }
-            }
         }
     }
 }
