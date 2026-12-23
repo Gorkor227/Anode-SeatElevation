@@ -191,8 +191,15 @@ internal static class SeatShell
             string icon = Convert.ToString(link.IconLocation) ?? "";
             string iconPath = icon.Split(',')[0].Trim().Trim('"');
             if (iconPath.Length == 0) iconPath = target;
-            target = ResolveTargetPath(Environment.ExpandEnvironmentVariables(target.Trim().Trim('"')));
+            target = Environment.ExpandEnvironmentVariables(target.Trim().Trim('"'));
             working = Environment.ExpandEnvironmentVariables(working.Trim().Trim('"'));
+            if (!string.IsNullOrWhiteSpace(target) && !Path.IsPathFullyQualified(target)
+                && !Uri.IsWellFormedUriString(target, UriKind.Absolute) && Directory.Exists(working))
+            {
+                try { target = Path.GetFullPath(Path.Combine(working, target)); }
+                catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { }
+            }
+            target = ResolveTargetPath(target);
             iconPath = Environment.ExpandEnvironmentVariables(iconPath);
             return new LaunchItem(name, shortcutPath, target, arguments, working, iconPath);
         }
@@ -593,8 +600,13 @@ internal static class SeatShell
                 }
 
                 string target = item.EffectivePath;
-                if (string.IsNullOrWhiteSpace(target) || (!File.Exists(target) && !Uri.IsWellFormedUriString(target, UriKind.Absolute)))
-                    target = item.ShortcutPath;
+                if (string.IsNullOrWhiteSpace(target)
+                    || (!File.Exists(target) && !Directory.Exists(target) && !Uri.IsWellFormedUriString(target, UriKind.Absolute)))
+                {
+                    throw new InvalidOperationException(
+                        "The shortcut target could not be resolved. Anode Shell will not delegate an unknown shortcut to Windows Explorer, "
+                        + "because its elevation requirement cannot be checked. Use the shortcut's containing folder to inspect its target.");
+                }
                 var start = new ProcessStartInfo
                 {
                     FileName = target,
