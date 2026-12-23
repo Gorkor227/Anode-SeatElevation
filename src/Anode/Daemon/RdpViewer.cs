@@ -147,6 +147,15 @@ internal sealed class RdpViewer : AxHost
         Dispatch.Set(secured, "AudioRedirectionMode", options.Audio ? 0 : 2);
 
         var extended = (IMsRdpExtendedSettings)control;
+
+        // Smart Sizing may upscale the remote desktop beyond its native resolution.
+        if (options.SmartSizing)
+            TryExtended(extended, "EnableZoom", true);
+
+        // RDP StartProgram is scoped to this child-session connection. Never change Winlogon.
+        RdpShellSettings.Configure(control, options.UseAnodeShell, Env.ExecutablePath,
+            Env.Channel, Env.StateDirectory, AppContext.BaseDirectory);
+
         object childMode = true;
         extended.SetProperty("ConnectToChildSession", ref childMode);
         if (extended.GetProperty("ConnectToChildSession") is not true)
@@ -319,6 +328,7 @@ internal sealed record SeatOptions
     public int Width { get; init; } = 1280;
     public int Height { get; init; } = 720;
     public bool SmartSizing { get; init; } = true;
+    public bool UseAnodeShell { get; init; }
     public bool Audio { get; init; }
     public bool ShareClipboard { get; init; }
     public bool CaptureWindowsKeys { get; init; }
