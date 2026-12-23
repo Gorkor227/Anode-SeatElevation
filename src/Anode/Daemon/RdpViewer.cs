@@ -153,8 +153,10 @@ internal sealed class RdpViewer : AxHost
             TryExtended(extended, "EnableZoom", true);
 
         // RDP StartProgram is scoped to this child-session connection. Never change Winlogon.
-        RdpShellSettings.Configure(control, options.UseAnodeShell, Env.ExecutablePath,
-            Env.Channel, Env.StateDirectory, AppContext.BaseDirectory);
+        // Leave the legacy Windows shell path untouched unless the user opted in.
+        if (options.UseAnodeShell)
+            RdpShellSettings.Configure(control, true, Env.ExecutablePath,
+                Env.Channel, Env.StateDirectory, AppContext.BaseDirectory);
 
         object childMode = true;
         extended.SetProperty("ConnectToChildSession", ref childMode);
