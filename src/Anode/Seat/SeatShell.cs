@@ -88,7 +88,7 @@ internal static class SeatShell
                 IntPtr pointer = loaded == IntPtr.Zero ? IntPtr.Zero : LockResource(loaded);
                 if (pointer == IntPtr.Zero || size == 0 || size > 1_048_576) continue;
 
-                byte[] bytes = new byte[size];
+                byte[] bytes = new byte[checked((int)size)];
                 Marshal.Copy(pointer, bytes, 0, bytes.Length);
                 try
                 {
@@ -381,10 +381,11 @@ internal static class SeatShell
             _startButton.ForeColor = Color.White;
             _startButton.Click += (_, _) => ToggleStartMenu();
             layout.Controls.Add(_startButton);
-            layout.Controls.Add(PinnedButton("CMD", () => LaunchBuiltinAsync("cmd.exe", "", false)));
+            string commandPrompt = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+            layout.Controls.Add(PinnedButton("CMD", () => LaunchBuiltinAsync(commandPrompt, "", false)));
             layout.Controls.Add(PinnedButton("PowerShell", () => LaunchBuiltinAsync(
                 Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), "", false)));
-            layout.Controls.Add(PinnedButton("管理员 CMD", () => LaunchBuiltinAsync("cmd.exe", "", true)));
+            layout.Controls.Add(PinnedButton("管理员 CMD", () => LaunchBuiltinAsync(commandPrompt, "", true)));
             layout.Controls.Add(PinnedButton("管理员 PowerShell", () => LaunchBuiltinAsync(
                 Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), "", true)));
             layout.Controls.Add(PinnedButton("停止 Seat", StopSeatAsync));
