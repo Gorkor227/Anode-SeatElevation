@@ -253,6 +253,18 @@ internal static class DiagnosticsChecks
                     "the per-session StartProgram property did not round-trip");
                 Require(string.Equals(Dispatch.Get(shellSettings, "WorkDir") as string, probeWorkDir, StringComparison.OrdinalIgnoreCase),
                     "the per-session WorkDir property did not round-trip");
+
+                var configured = RdpShellSettings.Configure(control, true, Env.ExecutablePath, Env.Channel,
+                    Env.StateDirectory, AppContext.BaseDirectory);
+                Require(configured.StartProgram.Contains("__seat-shell", StringComparison.Ordinal)
+                    && configured.StartProgram.Contains(DaemonLauncher.Quote(Env.StateDirectory), StringComparison.Ordinal)
+                    && string.Equals(configured.WorkDirectory, Path.GetFullPath(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase),
+                    "the RDP helper did not configure the real Anode Shell command and work directory");
+
+                var cleared = RdpShellSettings.Configure(control, false, Env.ExecutablePath, Env.Channel,
+                    Env.StateDirectory, AppContext.BaseDirectory);
+                Require(cleared.StartProgram.Length == 0 && cleared.WorkDirectory.Length == 0,
+                    "the RDP helper did not clear the per-session shell properties when disabled");
             }
             finally
             {
