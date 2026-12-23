@@ -236,8 +236,11 @@ internal static class DiagnosticsChecks
             // This is the session-scoped alternative to changing Winlogon\\Shell:
             // configure it on the RDP client before Connect, then restore the object without connecting.
             // The test must prove that the exact non-scriptable control used by Anode exposes both properties.
+            bool securedSettingsEnabled = Convert.ToBoolean(Dispatch.Get(control, "SecuredSettingsEnabled") ?? false);
+            Require(securedSettingsEnabled,
+                "the Remote Desktop control reports SecuredSettingsEnabled=false; the per-session StartProgram interface is unavailable in this context");
             object shellSettings = Dispatch.Get(control, "SecuredSettings")
-                ?? throw new InvalidOperationException("the Remote Desktop control did not expose SecuredSettings for a per-session start program");
+                ?? throw new InvalidOperationException("SecuredSettingsEnabled was true, but the Remote Desktop control returned no SecuredSettings interface");
             string originalStartProgram = Dispatch.Get(shellSettings, "StartProgram") as string ?? string.Empty;
             string originalWorkDir = Dispatch.Get(shellSettings, "WorkDir") as string ?? string.Empty;
             string probeProgram = Path.Combine(Environment.SystemDirectory, "notepad.exe");
