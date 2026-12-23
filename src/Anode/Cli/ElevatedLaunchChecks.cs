@@ -50,12 +50,16 @@ internal static class ElevatedLaunchChecks
             Require(ElevatedProgramLauncher.ValidateHelperIdentity(5, user, 1, 5, user, false) is not null,
                 "a non-elevated helper was accepted");
 
-            string helperCommand = ElevatedProgramLauncher.BuildHelperCommandLine(encoded, "main",
-                Path.Combine(folder, "state directory"));
-            Require(helperCommand.Contains(encoded, StringComparison.Ordinal)
-                && helperCommand.Contains("\"state directory\"", StringComparison.Ordinal)
+            string stateDirectory = Path.Combine(folder, "state directory");
+            string helperCommand = ElevatedProgramLauncher.BuildHelperCommandLine(encoded, "main", stateDirectory);
+            string expectedHelperCommand = string.Join(" ", new[]
+            {
+                "--channel", "main", "__launch-elevated", encoded, "--state-dir", stateDirectory
+            }.Select(DaemonLauncher.Quote));
+            Require(string.Equals(helperCommand, expectedHelperCommand, StringComparison.Ordinal)
+                && helperCommand.Contains(DaemonLauncher.Quote(stateDirectory), StringComparison.Ordinal)
                 && helperCommand.Contains("__launch-elevated", StringComparison.Ordinal),
-                "the one-shot helper command line lost its payload or quoted state directory");
+                "the one-shot helper command line lost its payload, argument order or fully quoted state directory");
             string targetCommand = ElevatedProgramLauncher.BuildTargetCommandLine(arguments);
             Require(targetCommand.Contains("\"two words\"", StringComparison.Ordinal)
                 && targetCommand.Contains("quote\\\"inside", StringComparison.Ordinal),
