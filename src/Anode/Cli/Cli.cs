@@ -47,7 +47,7 @@ internal static partial class Cli
         }
 
         // Resolve before any role logs, including scheduled and elevated launches.
-        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__remove-seat-host-task" or "__log-probe")
+        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__log-probe")
         {
             try
             {
@@ -89,21 +89,6 @@ internal static partial class Cli
                 return ApplySetupElevated(rest);
             case "__launch-elevated":
                 return ElevatedProgramLauncher.RunHelper(rest);
-            case "__remove-seat-host-task":
-                ConsoleBridge.Attach();
-                try
-                {
-                    bool removed = SeatHostTask.Remove(Env.Channel);
-                    Console.WriteLine(removed
-                        ? $"Removed elevated Seat Host task for channel '{Env.Channel}'."
-                        : $"No elevated Seat Host task was registered for channel '{Env.Channel}'.");
-                    return 0;
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine(ex.Message);
-                    return 1;
-                }
             case "mcp":
                 return Mcp.McpServer.Run(_agentId).GetAwaiter().GetResult();
         }
@@ -305,7 +290,6 @@ internal static partial class Cli
             Console.WriteLine("Anode needs one administrator approval to:");
             if (undo)
             {
-                Console.WriteLine("  - remove this channel's elevated Seat Host task");
                 Console.WriteLine("  - turn child sessions back off");
             }
             else
@@ -313,16 +297,13 @@ internal static partial class Cli
                 Console.WriteLine("  - enable the Remote Desktop host (fDenyTSConnections = 0; no firewall rule added)");
                 Console.WriteLine("  - start or restart TermService if its listener is missing (may disconnect Remote Desktop sessions)");
                 Console.WriteLine("  - turn on child sessions (WTSEnableChildSessions)");
-                Console.WriteLine("  - register this Anode build's per-user Seat Host task with the highest available token");
                 if (fps) Console.WriteLine("  - raise the seat frame cap to 60 fps (DWMFRAMEINTERVAL = 15, needs a reboot)");
                 if (gpu) Console.WriteLine("  - let the seat use the hardware graphics adapter (bEnumerateHWBeforeSW = 1, needs a reboot)");
             }
             Console.WriteLine("\nApprove the prompt Windows is about to show.\n");
 
-            string setupUser = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
             string forwarded = "__apply-setup" + (undo ? " --undo" : string.Empty)
                 + (fps ? " --fps 60" : string.Empty) + (gpu ? " --gpu" : string.Empty)
-                + " --setup-user " + DaemonLauncher.Quote(setupUser)
                 + " --state-dir " + DaemonLauncher.Quote(Env.StateDirectory);
             int code = Core.Session.Setup.RelaunchElevated(forwarded);
             if (code == 1223) return code;
@@ -344,8 +325,7 @@ internal static partial class Cli
         var result = Core.Session.Setup.Apply(
             setFrameRate: options.Value("fps") == "60" || options.Flag("fps60"),
             useGpu: options.Flag("gpu"),
-            undo: options.Flag("undo"),
-            expectedUser: options.Value("setup-user"));
+            undo: options.Flag("undo"));
 
         foreach (string line in result.Done) Console.WriteLine($"  done    {line}");
         foreach (string line in result.Skipped) Console.WriteLine($"  skipped {line}");
