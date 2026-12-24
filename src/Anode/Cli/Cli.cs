@@ -523,10 +523,20 @@ internal static partial class Cli
     /// </summary>
     private static async Task<int> Quit()
     {
-        using (var client = await Connect(autoStart: false))
+        var client = await Connect(autoStart: false);
+        // A daemon can own its mutex briefly before its control pipe is listening. If it is
+        // starting, wait for the pipe instead of treating it as absent and racing a new start.
+        if (client is null && SeatSlot.Exists(Env.DaemonMutex))
+            client = await DaemonLauncher.ConnectExistingAsync(30_000);
+        using (client)
         {
             if (client is null)
             {
+                if (SeatSlot.Exists(Env.DaemonMutex))
+                {
+                    Console.Error.WriteLine("Anode still owns its instance mutex but its control pipe did not become available. Check the Anode log before starting another instance.");
+                    return 1;
+                }
                 Console.WriteLine("Anode is not running, so there is nothing to do.");
                 return 0;
             }
