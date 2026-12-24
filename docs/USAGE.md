@@ -429,9 +429,10 @@ your session (session 1)                       the seat (child session, session 
 1. The daemon hosts the Remote Desktop ActiveX control, sets `ConnectToChildSession`, and connects to
    `localhost`. Windows signs a child session in with your existing credentials when delegation is
    available. `--sign-in` requests the native Windows credential dialog when needed.
-2. It waits for completed Windows login and `WTSGetChildSessionId`, then uses the Task Scheduler's `RunEx` with
-   `TASK_RUN_USE_SESSION_ID` and `TASK_RUNLEVEL_HIGHEST` to place the Seat Host inside that session.
-   It runs as the signed-in account with its highest available token (not as SYSTEM). The daemon
+2. It waits for completed Windows login and `WTSGetChildSessionId`, then uses the per-user task
+   registered by the elevated `anode setup` step. The task's `RunEx` call uses
+   `TASK_RUN_USE_SESSION_ID` to place the fixed Seat Host executable inside that session.
+   Its `TASK_RUNLEVEL_HIGHEST` token belongs to the signed-in account (not SYSTEM); the daemon
    remains unelevated.
 3. The Seat Host is an elevated interactive process when the signed-in account is an administrator.
    It restarts only the child session's Explorer from its own token, so the native desktop and ordinary
