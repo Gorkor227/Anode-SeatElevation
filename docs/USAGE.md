@@ -426,12 +426,15 @@ your session (session 1)                       the seat (child session, session 
    `localhost`. Windows signs a child session in with your existing credentials when delegation is
    available. `--sign-in` requests the native Windows credential dialog when needed.
 2. It waits for completed Windows login and `WTSGetChildSessionId`, then uses the Task Scheduler's `RunEx` with
-   `TASK_RUN_USE_SESSION_ID` to place one process, the seat host, inside that session. This is the
-   only way a process in one session can start a process in another, and it needs no elevation.
-3. From then on the seat host is an ordinary interactive process in the seat. **This is where the
-   isolation comes from**: `SendInput` posts to its own session's input queue, screen capture reads
-   its own desktop, and programs it starts are its children. Input and capture execute inside the verified child session; files, account state and gamepads remain shared.
-   The seat host refuses to run at all if it finds itself outside the child session.
+   `TASK_RUN_USE_SESSION_ID` and `TASK_RUNLEVEL_HIGHEST` to place the Seat Host inside that session.
+   It runs as the signed-in account with its highest available token (not as SYSTEM). The daemon
+   remains unelevated.
+3. The Seat Host is an elevated interactive process when the signed-in account is an administrator.
+   It restarts only the child session's Explorer from its own token, so the native desktop and ordinary
+   applications opened there inherit the same token. **This is where the isolation comes from**:
+   `SendInput` posts to the Seat's input queue, screen capture reads its desktop, and processes it
+   starts remain in that child session. Files, account state and gamepads are still shared. The Seat
+   Host refuses to run at all if it finds itself outside the child session.
 4. Stopping means `WTSLogoffSession` on the child session, which force-terminates everything in it.
    If that ever fails, Anode falls back to killing the session's processes directly.
 
