@@ -47,7 +47,7 @@ internal static partial class Cli
         }
 
         // Resolve before any role logs, including scheduled and elevated launches.
-        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__log-probe")
+        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__remove-seat-host-task" or "__log-probe")
         {
             try
             {
@@ -89,6 +89,9 @@ internal static partial class Cli
                 return ApplySetupElevated(rest);
             case "__launch-elevated":
                 return ElevatedProgramLauncher.RunHelper(rest);
+            case "__remove-seat-host-task":
+                try { SeatHostTask.Remove(Env.Channel); return 0; }
+                catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
             case "mcp":
                 return Mcp.McpServer.Run(_agentId).GetAwaiter().GetResult();
         }
@@ -290,6 +293,7 @@ internal static partial class Cli
             Console.WriteLine("Anode needs one administrator approval to:");
             if (undo)
             {
+                Console.WriteLine("  - remove this channel's elevated Seat Host task");
                 Console.WriteLine("  - turn child sessions back off");
             }
             else
@@ -297,6 +301,7 @@ internal static partial class Cli
                 Console.WriteLine("  - enable the Remote Desktop host (fDenyTSConnections = 0; no firewall rule added)");
                 Console.WriteLine("  - start or restart TermService if its listener is missing (may disconnect Remote Desktop sessions)");
                 Console.WriteLine("  - turn on child sessions (WTSEnableChildSessions)");
+                Console.WriteLine("  - register this Anode build's per-user Seat Host task with the highest available token");
                 if (fps) Console.WriteLine("  - raise the seat frame cap to 60 fps (DWMFRAMEINTERVAL = 15, needs a reboot)");
                 if (gpu) Console.WriteLine("  - let the seat use the hardware graphics adapter (bEnumerateHWBeforeSW = 1, needs a reboot)");
             }
