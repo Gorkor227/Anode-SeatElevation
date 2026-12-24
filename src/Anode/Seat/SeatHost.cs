@@ -46,8 +46,9 @@ internal static class SeatHost
     /// <summary>The user's own session, as the parent daemon reported it; Steam belongs there.</summary>
     private static uint? _desktopSession;
 
-    public static int Run()
+    public static int Run(string[] args)
     {
+        bool startAnodeShell = args.Contains("--anode-shell", StringComparer.OrdinalIgnoreCase);
         Log.SetRole("seat");
         uint session = ChildSession.CurrentSessionId();
         Log.Info($"seat host starting in session {session} (pid {System.Environment.ProcessId})");
@@ -87,6 +88,16 @@ internal static class SeatHost
         }, null, 1000, 1000);
         Log.Info($"seat host listening on \\\\.\\pipe\\{Env.SeatPipe}");
 
+        if (startAnodeShell)
+        {
+            try { StartAnodeShell(session); }
+            catch (Exception ex)
+            {
+                Log.Error("could not start Anode Shell in its verified child session", ex);
+                return 4;
+            }
+        }
+
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { Audio.CancelPlayback(); Jobs.Dispose(); Gamepads.Dispose(); _padIsolation?.Dispose(); };
         Stopping.Wait();
 
@@ -99,6 +110,27 @@ internal static class SeatHost
     }
 
     /// <summary>The daemon's display operation: the startup display, or a change it makes through its viewer.</summary>
+    private static void StartAnodeShell(uint expectedSession)
+    {
+        using var shell = Process.Start(SeatShell.BuildLaunchStartInfo(
+            Env.ExecutablePath, Env.Channel, Env.StateDirectory, AppContext.BaseDirectory))
+            ?? throw new InvalidOperationException("Windows did not create the Anode Shell process.");
+
+        uint actualSession = checked((uint)shell.SessionId);
+        if (actualSession != expectedSession)
+        {
+            try { shell.Kill(); } catch { }
+            throw new InvalidOperationException(
+                $"Anode Shell started in session {actualSession}, not the verified child session {expectedSession}.");
+        }
+
+        if (!shell.WaitForInputIdle(15_000) || shell.HasExited)
+            throw new InvalidOperationException(
+                "Anode Shell did not become ready as a desktop process in the child session.");
+
+        Log.Info($"Anode Shell process ready in child session {actualSession} (pid {shell.Id})");
+    }
+
     private static async Task<JsonObject> AskDaemonAsync(JsonObject request, int timeoutMs, CancellationToken cancel)
     {
         using var daemon = await JsonPipeClient.TryConnectAsync(Env.ControlPipe, 2000, cancel).ConfigureAwait(false);
