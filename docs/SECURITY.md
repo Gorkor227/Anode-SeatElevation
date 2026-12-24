@@ -6,11 +6,8 @@ not isolated from, and how to stop it.
 
 ## What `anode setup` changes
 
-Four machine settings, all documented and reversible by hand, are applied only after you approve one
-UAC prompt. Setup also registers a per-user, per-channel Task Scheduler task that points to this Anode
-executable and runs the Seat Host with the account's highest available token. This is not a machine-wide
-UAC policy change. Decline the prompt and nothing changes. `anode setup --undo` removes this channel's
-task and turns child sessions back off.
+Four settings, all documented and reversible by hand, are applied only after you approve one UAC
+prompt. Decline the prompt and nothing changes. `anode setup --undo` turns child sessions back off.
 
 | Setting | Key | Default | Anode sets | Why |
 | --- | --- | --- | --- | --- |
@@ -158,32 +155,25 @@ Read this list before you point an agent at it.
   jailed to the seat's session, and only programs in the seat can open it (see
   [the virtual controller](#the-virtual-controller)).
 - **Machine-wide state.** Services, scheduled tasks, and anything else a standard user can change.
-- **UAC and the Seat desktop.** The default desktop is Windows Explorer inside the child session.
-  Anode starts the Seat Host through the per-user task registered by `anode setup`, using
-  `TASK_RUNLEVEL_HIGHEST` and `TASK_RUN_USE_SESSION_ID`. The Seat Host then replaces only that session's
-  Explorer process with one started from its own token. When the account is an administrator,
-  ordinary Win32 applications launched from that Explorer inherit its elevated token; they open
-  without a per-launch Anode confirmation or UAC prompt. This also means applications that do not
-  request elevation may run elevated when opened from the Seat desktop. Brokered and single-instance
-  applications can reuse an existing process and keep that process's token. The Anode daemon remains unelevated; the Seat Host and Explorer run with the account's highest
-  available token. The parent desktop and machine-wide UAC policy are not changed. A standard
-  Windows account cannot gain administrator rights from this arrangement. The task is scoped to the
-  current Windows user and Anode channel; rerun `anode setup` after moving the executable or using a
-  different build directory so the task points to the new path.
+- **UAC and the Seat desktop.** The default desktop is the native Windows Explorer desktop inside
+  the child session. The Seat Host and Explorer run with the signed-in user's normal token; Anode does
+  not elevate the whole desktop. When an application manifest requests `requireAdministrator` or
+  `highestAvailable`, Windows displays its standard UAC prompt. UAC's secure desktop and protected
+  elevated windows remain outside Anode's input scope, and Windows may block input from the normal
+  Seat Host to a higher-integrity application. The parent desktop and machine-wide UAC policy are
+  unchanged.
   
-  `anode start --anode-shell` selects the alternative Anode desktop instead. That desktop inspects
-  executable manifests and routes programs declaring `requireAdministrator` or `highestAvailable`
-  through the parent-session confirmation and Windows UAC flow. `--native-shell` is retained as a
-  compatibility flag; native Explorer is already the default.
+  `anode start --anode-shell` selects the alternative Anode desktop. It can route executables whose
+  manifests request `requireAdministrator` or `highestAvailable` through the parent-session Anode
+  confirmation and Windows UAC flow. `--native-shell` is retained as a compatibility flag; native
+  Explorer is already the default.
 
 ## User-approved elevated program launches
 
-The default native Explorer desktop already runs with the highest available token when the
-signed-in account is an administrator. Applications launched from it inherit that token. The explicit
-command below remains available for a program started through an unelevated Anode client or from the
-alternative Anode Shell; it does not elevate Anode's daemon. The Seat Host already runs with the
-account's highest available token. For an executable that does not declare elevation in its manifest,
-it can still request a one-off elevated launch explicitly:
+The native Explorer desktop and Seat Host are not elevated by Anode. Windows automatically decides
+whether to show UAC from the program's manifest when you double-click an application. The explicit
+command below is available when you want Anode to request administrator rights for one selected
+executable:
 
 ```powershell
 anode run --elevated "C:\Program Files\Vendor\setup.exe" /quiet
@@ -192,10 +182,10 @@ anode run --elevated "C:\Program Files\Vendor\setup.exe" /quiet
 This explicit command displays a confirmation on the parent desktop naming the exact executable
 and arguments. Only after you choose **Yes** does Windows display its UAC prompt for Anode's one-shot
 helper. After you approve UAC, that helper uses the Task Scheduler to start only the selected
-executable, with highest privileges, in the verified current child-session ID. The daemon remains
-unelevated; the Seat Host already runs with the account's highest available token. Declining either
-prompt starts nothing. This explicit two-step flow is not
-used by ordinary double-clicks on the elevated native Explorer desktop.
+executable, with highest privileges, in the verified current child-session ID. The daemon and Seat
+Host remain unelevated. Declining either prompt starts nothing. This explicit two-step flow is not
+used for ordinary double-clicks from native Explorer; Windows handles those applications' UAC
+requests based on their manifests.
 
 The target must be an existing absolute `.exe` path. The elevated helper verifies that it is running
 in the parent session, that the requested child session is still Anode's current seat, and that the
