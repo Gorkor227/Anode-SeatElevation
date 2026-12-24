@@ -26,6 +26,14 @@ internal static class SeatShellChecks
         Require(command.Length < 260 && command.Contains(DaemonLauncher.Quote(state), StringComparison.Ordinal),
             "the RDP StartProgram command exceeded its limit or lost the quoted state directory");
 
+        string workingDirectory = AppContext.BaseDirectory;
+        var launch = SeatShell.BuildLaunchStartInfo(executable, "main", state, workingDirectory);
+        Require(string.Equals(launch.FileName, executable, StringComparison.Ordinal)
+            && string.Equals(launch.WorkingDirectory, Path.GetFullPath(workingDirectory), StringComparison.OrdinalIgnoreCase)
+            && !launch.UseShellExecute && launch.CreateNoWindow
+            && launch.ArgumentList.SequenceEqual(new[] { "--channel", "main", "__seat-shell", "--state-dir", state }),
+            "the same-session Anode Shell launcher did not preserve its executable, channel, role, state directory or non-shell launch mode");
+
         const string requireAdmin = """
             <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
               <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
