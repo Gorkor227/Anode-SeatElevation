@@ -111,7 +111,7 @@ internal static partial class Cli
                 "selftest" or "self-test" => SelfTest.Run(rest),
                 "setup" => Setup(rest),
                 "up" => Up(rest),
-                "restart" => Restart(rest).GetAwaiter().GetResult(),
+                "restart" => Restart(rest),
                 "start" => StartDetached(rest).GetAwaiter().GetResult(),
                 "status" => Status(rest).GetAwaiter().GetResult(),
                 "lease" => LeaseCommand(rest).GetAwaiter().GetResult(),
@@ -511,9 +511,12 @@ internal static partial class Cli
     /// Unlike `kill`, this also releases the daemon instance so startup options such as --clipboard
     /// and the shell selection are applied by the new process.
     /// </summary>
-    private static async Task<int> Restart(string[] args)
+    private static int Restart(string[] args)
     {
-        int quitCode = await Quit().ConfigureAwait(false);
+        // Keep the original [STAThread] entry thread for Up: its RDP/ActiveX startup
+        // creates COM controls that require an STA. Awaiting Quit and continuing on
+        // the thread pool would move this call to an MTA thread.
+        int quitCode = Quit().GetAwaiter().GetResult();
         return quitCode == 0 ? Up(args) : quitCode;
     }
 
