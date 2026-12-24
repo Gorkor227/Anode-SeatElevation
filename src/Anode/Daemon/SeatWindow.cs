@@ -246,7 +246,7 @@ internal sealed class SeatWindow : Form
         _reconnectButton.Click += (_, _) => ReconnectRequested?.Invoke();
 
         _signInButton.Text = "Sign in…";
-        _signInButton.ToolTipText = "Reconnect with the Windows credential dialog. The seat and its programs keep running.";
+        _signInButton.ToolTipText = "Sign out of the current seat, close its programs, then create a fresh Windows sign-in.";
         ViewerTheme.Decorate(_signInButton, new(Glyph: ViewerTheme.Glyphs.Person));
         _signInButton.Click += (_, _) => SignInRequested?.Invoke();
 
