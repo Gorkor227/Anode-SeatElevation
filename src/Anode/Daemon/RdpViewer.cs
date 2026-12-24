@@ -152,11 +152,9 @@ internal sealed class RdpViewer : AxHost
         if (options.SmartSizing)
             TryExtended(extended, "EnableZoom", true);
 
-        // RDP StartProgram is scoped to this child-session connection. Never change Winlogon.
-        // Leave the legacy Windows shell path untouched unless the user opted in.
-        if (options.UseAnodeShell)
-            RdpShellSettings.Configure(control, true, Env.ExecutablePath,
-                Env.Channel, Env.StateDirectory, AppContext.BaseDirectory);
+        // Child-session shell startup is performed by the verified seat host after it is running.
+        // RDP StartProgram is a regular RD Session Host feature; writing and reading it back here
+        // does not prove that a child session executed the requested program.
 
         object childMode = true;
         extended.SetProperty("ConnectToChildSession", ref childMode);
