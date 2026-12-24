@@ -6,8 +6,11 @@ not isolated from, and how to stop it.
 
 ## What `anode setup` changes
 
-Four settings, all documented and reversible by hand, applied only after you approve one UAC prompt.
-Decline the prompt and nothing changes. `anode setup --undo` reverts child sessions only.
+Four machine settings, all documented and reversible by hand, are applied only after you approve one
+UAC prompt. Setup also registers a per-user, per-channel Task Scheduler task that points to this Anode
+executable and runs the Seat Host with the account's highest available token. This is not a machine-wide
+UAC policy change. Decline the prompt and nothing changes. `anode setup --undo` removes this channel's
+task and turns child sessions back off.
 
 | Setting | Key | Default | Anode sets | Why |
 | --- | --- | --- | --- | --- |
@@ -156,14 +159,17 @@ Read this list before you point an agent at it.
   [the virtual controller](#the-virtual-controller)).
 - **Machine-wide state.** Services, scheduled tasks, and anything else a standard user can change.
 - **UAC and the Seat desktop.** The default desktop is Windows Explorer inside the child session.
-  Anode replaces only that session's Explorer process with one started through Task Scheduler using
-  the signed-in account's highest available interactive token. When the account is an administrator,
+  Anode starts the Seat Host through the per-user task registered by `anode setup`, using
+  `TASK_RUNLEVEL_HIGHEST` and `TASK_RUN_USE_SESSION_ID`. The Seat Host then replaces only that session's
+  Explorer process with one started from its own token. When the account is an administrator,
   ordinary Win32 applications launched from that Explorer inherit its elevated token; they open
   without a per-launch Anode confirmation or UAC prompt. This also means applications that do not
   request elevation may run elevated when opened from the Seat desktop. Brokered and single-instance
   applications can reuse an existing process and keep that process's token. The Anode daemon remains unelevated; the Seat Host and Explorer run with the account's highest
   available token. The parent desktop and machine-wide UAC policy are not changed. A standard
-  Windows account cannot gain administrator rights from this arrangement.
+  Windows account cannot gain administrator rights from this arrangement. The task is scoped to the
+  current Windows user and Anode channel; rerun `anode setup` after moving the executable or using a
+  different build directory so the task points to the new path.
   
   `anode start --anode-shell` selects the alternative Anode desktop instead. That desktop inspects
   executable manifests and routes programs declaring `requireAdministrator` or `highestAvailable`
