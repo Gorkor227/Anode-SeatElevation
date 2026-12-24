@@ -355,7 +355,7 @@ internal static partial class Cli
             KeepSeatOnExit = options.Flag("keep"),
             PromptForCredentials = options.Flag("sign-in"),
             ConfigureBackgroundRendering = !options.Flag("no-background-rendering"),
-            UseAnodeShell = !options.Flag("native-shell")
+            // Windows Explorer is the native Seat desktop; the Anode shell is opt-in.\n            UseAnodeShell = options.Flag("anode-shell")
         };
         return AnodeDaemon.Run(seat);
     }
@@ -874,8 +874,8 @@ internal static partial class Cli
             + Links.Connecting,
             ("anode configure [auto|codex|claude|both] [--no-skill]", "register Codex/Claude Code and the skill; restart the agent")),
         Row("Start here", "start", SeatOptionList, 0,
-            "Anode Shell is the default and mediates administrator launches from its desktop. --native-shell keeps the Windows shell instead. "
-            + "If Anode is already running, start brings its seat up if needed and ignores shell options. --sign-in needs a visible viewer and a new daemon.",
+            "Windows Explorer is the default Seat desktop and runs with the account's highest available token, so apps opened from it inherit that token. "
+            + "--anode-shell opts into the alternative Anode desktop. If Anode is already running, start brings its seat up if needed and ignores shell options. --sign-in needs a visible viewer and a new daemon.",
             ("anode start --hidden", "start the seat in the background; returns when it is ready"),
             ("anode start [options]", "the same, with the viewer open unless --hidden")),
         Row("Start here", "capabilities", null, 0,
@@ -1081,8 +1081,8 @@ internal static partial class Cli
         ("--no-background-rendering", "leave the per-user RDP rendering preference unchanged"),
         ("--state-dir PATH", "absolute directory for logs when starting a new daemon"),
         ("--keep", "leave the seat running when Anode exits"),
-        ("--anode-shell", "legacy alias; Anode Shell is already the default"),
-        ("--native-shell", "use the Windows shell instead of Anode Shell; automatic elevation mediation is disabled")
+        ("--anode-shell", "use the alternative Anode desktop with per-launch elevation mediation"),
+        ("--native-shell", "legacy flag; Windows Explorer is already the default Seat desktop")
     };
 
     private const int HelpWidth = 100, UsageColumn = 29;
