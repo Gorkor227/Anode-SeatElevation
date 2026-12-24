@@ -109,7 +109,7 @@ internal static class SeatHost
         return 0;
     }
 
-    /// <summary>The daemon's display operation: the startup display, or a change it makes through its viewer.</summary>
+    /// <summary>Starts the application shell from the already-verified child session.</summary>
     private static void StartAnodeShell(uint expectedSession)
     {
         using var shell = Process.Start(SeatShell.BuildLaunchStartInfo(
@@ -131,6 +131,7 @@ internal static class SeatHost
         Log.Info($"Anode Shell process ready in child session {actualSession} (pid {shell.Id})");
     }
 
+    /// <summary>The daemon's display operation: the startup display, or a change it makes through the viewer.</summary>
     private static async Task<JsonObject> AskDaemonAsync(JsonObject request, int timeoutMs, CancellationToken cancel)
     {
         using var daemon = await JsonPipeClient.TryConnectAsync(Env.ControlPipe, 2000, cancel).ConfigureAwait(false);
