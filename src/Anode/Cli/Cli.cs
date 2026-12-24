@@ -1191,7 +1191,12 @@ internal static partial class Cli
     private static void RenderSeatOptions(StringBuilder text, string indent)
     {
         foreach (var (option, meaning) in SeatOptionHelp)
-            text.Append(indent).Append(option.Length < 23 ? option.PadRight(23) : option + "  ").Append(meaning).Append('\n');
+        {
+            int optionWidth = option.Length < 23 ? 23 : option.Length + 2;
+            string first = indent + (option.Length < 23 ? option.PadRight(23) : option + "  ");
+            string continuation = indent + new string(' ', optionWidth);
+            Wrap(text, first, meaning, continuation);
+        }
     }
 
     // Fills lines up to HelpWidth. The first line starts with `first`, later ones with `indent`.
