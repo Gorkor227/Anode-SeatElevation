@@ -26,6 +26,27 @@ internal static class NativeExplorerChecks
         Require(SeatLauncher.RunLevel(elevated: true) == 1 && SeatLauncher.RunLevel(elevated: false) == 0,
             "Task Scheduler did not map elevated and ordinary launches to the expected run levels");
 
+        Require(SeatHostTask.TaskName("main") == "Anode-SeatHost-main",
+            "the persistent Seat Host task name did not include its channel");
+        Require(SeatHostTask.BuildActionArguments() ==
+            "--channel \"$(Arg0)\" __seat-host --state-dir \"$(Arg1)\" \"$(Arg2)\"",
+            "the persistent Seat Host task action did not use Task Scheduler's parameter placeholders");
+        string[] parameters = SeatHostTask.BuildRunParameters(
+            "main", @"C:\Users\tester\AppData\Local\Anode State", useAnodeShell: false);
+        Require(parameters.SequenceEqual(new[] {
+                "main", @"C:\Users\tester\AppData\Local\Anode State", string.Empty
+            }),
+            "the native Seat launch parameters did not preserve channel, state directory or empty shell flag");
+        string[] shellParameters = SeatHostTask.BuildRunParameters(
+            "main", @"C:\Users\tester\AppData\Local\Anode State", useAnodeShell: true);
+        Require(shellParameters[2] == "--anode-shell",
+            "the opt-in Anode Shell flag was not forwarded through the persistent task");
+
+        bool invalidChannelRejected = false;
+        try { SeatHostTask.TaskName("invalid channel"); }
+        catch (ArgumentException) { invalidChannelRejected = true; }
+        Require(invalidChannelRejected, "an invalid channel was accepted as a Task Scheduler task name");
+
         bool relativeRejected = false;
         try { NativeExplorerShell.BuildLaunchPlan(@"Windows"); }
         catch (ArgumentException) { relativeRejected = true; }
