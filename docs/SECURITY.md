@@ -155,14 +155,21 @@ Read this list before you point an agent at it.
   jailed to the seat's session, and only programs in the seat can open it (see
   [the virtual controller](#the-virtual-controller)).
 - **Machine-wide state.** Services, scheduled tasks, and anything else a standard user can change.
-- **UAC.** The Anode daemon and seat host stay unelevated. Programs started normally in the seat
-  stay unelevated too. A deliberate, one-program elevation flow is documented below; ordinary
-  Explorer double-clicks are not silently intercepted.
+- **UAC.** The Anode daemon and seat host stay unelevated. Anode Shell is the default desktop
+  inside the child session. It inspects the manifest of an executable before launching it; programs
+  declaring `requireAdministrator` or `highestAvailable` go through the parent-session confirmation
+  and Windows UAC flow. This mediation applies to launches made from Anode Shell, not arbitrary
+  programs started outside it. `anode start --native-shell` opts back into the Windows shell and
+  disables Anode Shell's automatic launch mediation.
 
 ## User-approved elevated program launches
 
 An application that requires administrator rights can be started in the seat without elevating
-Anode itself. From a normal terminal in either the parent desktop or the seat, use:
+Anode itself. Anode Shell (the default child-session desktop) automatically routes executables whose
+manifest requests `requireAdministrator` or `highestAvailable` through the same confirmation and
+UAC flow. For an executable that does not declare elevation in its manifest, use the Shell's
+**Run as administrator** context-menu item or, from a normal terminal in either the parent desktop
+or the seat, use:
 
 ```powershell
 anode run --elevated "C:\Program Files\Vendor\setup.exe" /quiet
@@ -178,20 +185,8 @@ The target must be an existing absolute `.exe` path. The elevated helper verifie
 in the parent session, that the requested child session is still Anode's current seat, and that the
 UAC-approved Windows account is the same account that owns the seat. If UAC asks for credentials
 for a different administrator account, the helper refuses to launch rather than placing a different
-user's process in the seat. This flow is not a way to bypass UAC and it does not automatically
-elevate an application's ordinary Explorer launch.
-
-For a convenient double-click entry, create a shortcut that runs the explicit Anode command. Run
-this from a normal PowerShell 5.1 window, using the Anode executable you built or installed:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-seat-elevated-shortcut.ps1 -AnodePath "D:\Anode-local\artifacts\local-enablezoom\anode.exe" -Program "D:\逆水寒手游启动器\LootHoarder.exe"
-```
-
-The script creates a desktop shortcut named after the program. Double-click that shortcut from
-either desktop; the confirmation and UAC prompts appear on the parent desktop, and the target is
-started in the seat. The original executable's normal double-click behavior is unchanged.
-
+user's process in the seat. This flow is not a way to bypass UAC. Programs started from the Windows shell after
+choosing `--native-shell`, or from the parent desktop, are not intercepted by Anode Shell.
 If you need a real security boundary, put Anode inside a Windows Sandbox, a VM, or run it under a
 separate, less privileged Windows user. Anode's isolation is about **attention**, not about **authority**.
 
