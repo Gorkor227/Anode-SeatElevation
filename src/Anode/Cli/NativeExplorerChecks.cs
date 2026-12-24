@@ -1,3 +1,4 @@
+using Anode.Core.Launch;
 using Anode.Seat;
 
 namespace Anode.Cli;
@@ -18,6 +19,8 @@ internal static class NativeExplorerChecks
         Require(string.Equals(plan.WorkingDirectory, @"C:\Windows", StringComparison.OrdinalIgnoreCase),
             "the native desktop launch did not use the Windows directory");
         Require(plan.Elevated, "the native Explorer desktop was not configured for the highest available token");
+        Require(SeatLauncher.RunLevel(elevated: true) == 1 && SeatLauncher.RunLevel(elevated: false) == 0,
+            "Task Scheduler did not map elevated and ordinary launches to the expected run levels");
 
         bool relativeRejected = false;
         try { NativeExplorerShell.BuildLaunchPlan(@"Windows"); }
