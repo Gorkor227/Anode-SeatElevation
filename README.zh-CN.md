@@ -35,7 +35,7 @@
 
 ```powershell
 iwr -UseBasicParsing https://github.com/skulitom/Anode/releases/latest/download/install.ps1 -OutFile install.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-anode setup | Out-Host       # 一次 UAC 授权，同时登记 Seat 启动任务；更换构建目录后需重新运行
+anode setup | Out-Host       # 在新终端中运行：一次管理员提示，每台电脑只需一次
 anode configure | Out-Host   # 在 PATH 上找到的 Claude Code 和/或 Codex CLI 中注册 Anode
 ```
 
@@ -73,7 +73,7 @@ seat 是一个 Windows *子会话*（child session）：由 Windows 内置的回
 
 | | 应用运行在哪里 | 没有可读控件的窗口（游戏、画布） | 需要真正焦点或指针的输入 | 截图 |
 | --- | --- | --- | --- | --- |
-| **Anode 0.11.5**（我们的） | 第二个 Windows 会话，以你的身份登录 | 截图、seat 的指针和按键（[限制](docs/DESKTOP-TOOLS.md#limits-to-expect)） | Seat Host 和 Explorer 使用 Seat 的提升权限令牌，可以操作普通的提升权限应用窗口；但仍无法操作 UAC 提示或安全登录界面（[输入失败时](docs/TROUBLESHOOTING.md#capture-works-but-focus-and-input-do-not)） | seat 的桌面，但不包括[独占全屏或受保护的视频](docs/TROUBLESHOOTING.md#the-game-shows-a-black-screen-in-the-viewer)；[查看器隐藏时截图也可能失败](docs/TROUBLESHOOTING.md#hidden-viewer-capture-fails) |
+| **Anode 0.11.5**（我们的） | 第二个 Windows 会话，以你的身份登录 | 截图、seat 的指针和按键（[限制](docs/DESKTOP-TOOLS.md#limits-to-expect)） | Seat 有自己的指针、焦点和输入队列；不适用于 UAC 提示、安全登录界面或以提升权限运行的窗口（[输入失败时](docs/TROUBLESHOOTING.md#capture-works-but-focus-and-input-do-not)） | seat 的桌面，但不包括[独占全屏或受保护的视频](docs/TROUBLESHOOTING.md#the-game-shows-a-black-screen-in-the-viewer)；[查看器隐藏时截图也可能失败](docs/TROUBLESHOOTING.md#hidden-viewer-capture-fails) |
 | [agent-desktop 1.3.1](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/platforms/windows.mdx) | 你的会话 | 它[“看不到不发布无障碍树的界面”](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/index.mdx)。使用 `--headed` 时，它的指针命令接受屏幕坐标。它启动的 Chromium 或 Electron 应用可以由 [agent-browser](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/guides/chromium-and-electron.mdx) 通过 DevTools 操作 | 对它能读取的控件进行点击、设值和滚动，不抢焦点，也不移动光标。指针命令、右键点击和逐键输入（`type`）需要 [`--headed`](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/guides/headed-mode.mdx)，它允许工具“获取焦点、移动真实光标，并合成按键和指针事件”。会夺走你前台窗口的 [`focus-window`](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/commands/app-window.mdx)，以及发给最前面窗口的按键（`press`），则不需要任何选项（flag） | 某个应用的窗口或某个显示器 |
 | [Asctrl 0.3.0](https://github.com/yalosaws/Asctrl/blob/v0.3.0/README.md) | 你的会话，或者经由你自己托管的中继连接的另一台电脑 | OCR 和坐标：[“网页、游戏、画布和纯坐标会得到真实的鼠标点击”](https://github.com/yalosaws/Asctrl/blob/v0.3.0/src/console/mcp-server.ts#L367-L368)，并且会先把窗口提到前面 | 等你的鼠标和键盘静止一秒后，使用真实的鼠标和键盘（[据其代码](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/mod.rs#L342-L380)，默认最多等待 20 秒，之后放弃执行并如实说明）。如果只是点击一般程序里的控件，则改用 UI 自动化：“用户的指针保持不动”；[据其代码](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/pointer.rs#L88-L92)，除非你正在使用鼠标或键盘，或者智能体要求 `mode: direct`，否则该程序的窗口会被提到前面。在字段可以直接接收值的地方，设值不抢焦点；它自带浏览器中的页面、你自己的浏览器（装上它的扩展后）中的页面，以及它启动的 Electron 应用，都不需要鼠标 | 屏幕或单个窗口；截取窗口时可能会把该窗口提到前面（[据其代码](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/look.rs#L95-L118)） |
 | [dsh-windows-parallel-mcp 0.8.2](https://github.com/drscrewdriver/dsh-windows-parallel-mcp/blob/v0.8.2/README.md) | 你的会话 | 在窗口接收窗口消息时使用窗口消息。否则会带着错误码拒绝（[“没有 OCR / Set-of-Marks / 像素回退”](https://github.com/drscrewdriver/dsh-windows-parallel-mcp/blob/v0.8.2/README.md#what-it-does-not-do)），除非你允许向它键入（见下一列） | 窗口消息不抢焦点，但被遮挡的点会被拒绝。UI 自动化可能会获取焦点，但只是“一次短暂的、会自动还原的焦点闪动”。只有在一种需要主动开启的模式下才注入按键，该模式会借用你的焦点和指针，并且默认在你过去 3 秒内碰过鼠标或键盘时拒绝执行。从不注入鼠标点击 | 你屏幕上某个窗口所在的矩形区域，或在要求时截取整个屏幕 |
@@ -116,7 +116,7 @@ anode setup | Out-Host            # 一次管理员提示，每台电脑只需�
 anode configure | Out-Host        # 检测已安装的 Codex / Claude Code CLI
 ```
 
-`setup` 会启用远程桌面和子会话，并为当前 Windows 用户及 Anode channel 登记一个高权限 Seat Host 任务。更新到不同目录下的构建版本后，需要从新版本再次运行 `anode setup` 来更新任务路径。它不添加防火墙规则，但可能会重启远程桌面服务，并断开现有的 RDP 会话。[查看具体改动](docs/SECURITY.md#what-anode-setup-changes)。
+`setup` 会启用远程桌面和子会话。它不添加防火墙规则，但可能会重启远程桌面服务，并断开现有的 RDP 会话。[查看具体改动](docs/SECURITY.md#what-anode-setup-changes)。
 
 `configure` 会备份客户端设置，按绝对路径注册 Anode，设置 420 秒的工具超时，并安装能被智能体自动发现的 `anode-desktop` 技能。用 `anode configure codex` 或 `anode configure claude` 只选择一个客户端，或加上 `--no-skill` 只做 MCP 注册。装了 Claude Code 插件？它已经在 Claude Code 中注册了 Anode 和技能，所以请跳过 `anode configure`，或者运行 `anode configure codex` 只添加 Codex。**重启你的智能体会话**来加载工具。Claude Desktop：[把 Anode 加入它的配置](docs/CONNECTING-AGENTS.md#claude-desktop)。VS Code、Cursor 和其他客户端：[连接智能体](docs/CONNECTING-AGENTS.md#3-any-other-mcp-client)。
 
