@@ -42,12 +42,41 @@ internal static class SeatShell
             return 3;
         }
 
+        Log.Info($"Anode Shell verified in child session {ChildSession.CurrentSessionId()}");
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         using var shell = new SeatShellWindow();
         Application.Run(shell);
         return 0;
+    }
+
+    internal static ProcessStartInfo BuildLaunchStartInfo(string executable, string channel, string stateDirectory, string workingDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(executable) || !Path.IsPathFullyQualified(executable)
+            || !string.Equals(Path.GetExtension(executable), ".exe", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Anode Shell needs an absolute anode.exe path.", nameof(executable));
+        if (!Env.IsChannelName(channel))
+            throw new ArgumentException("The Anode channel name is invalid.", nameof(channel));
+        if (string.IsNullOrWhiteSpace(stateDirectory) || !Path.IsPathFullyQualified(stateDirectory))
+            throw new ArgumentException("Anode Shell needs an absolute state directory.", nameof(stateDirectory));
+        if (string.IsNullOrWhiteSpace(workingDirectory) || !Path.IsPathFullyQualified(workingDirectory)
+            || !Directory.Exists(workingDirectory))
+            throw new ArgumentException("Anode Shell needs an existing absolute working directory.", nameof(workingDirectory));
+
+        var start = new ProcessStartInfo
+        {
+            FileName = Path.GetFullPath(executable),
+            WorkingDirectory = Path.GetFullPath(workingDirectory),
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        start.ArgumentList.Add("--channel");
+        start.ArgumentList.Add(channel);
+        start.ArgumentList.Add("__seat-shell");
+        start.ArgumentList.Add("--state-dir");
+        start.ArgumentList.Add(Path.GetFullPath(stateDirectory));
+        return start;
     }
 
     internal static string BuildStartProgram(string executable, string channel, string stateDirectory)
