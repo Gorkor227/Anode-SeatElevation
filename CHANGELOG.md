@@ -3,10 +3,10 @@
 ## Unreleased
 
 - **The Seat keeps the real Windows desktop and opens apps with administrator rights.** Windows
-  Explorer remains the desktop inside the child session; Anode restarts only that session's Explorer
-  with the signed-in administrator account's highest available token. Ordinary Win32 apps opened
-  from the Seat desktop inherit that token, so double-clicking them no longer opens an Anode
-  confirmation or a per-launch UAC prompt. The parent desktop and machine-wide UAC policy are
+  Explorer remains the desktop inside the child session. The Seat Host and that session's Explorer
+  run with the signed-in administrator account's highest available token, so input can reach elevated
+  windows and ordinary Win32 apps opened from the Seat desktop inherit the token. Double-clicking
+  them no longer opens an Anode confirmation or a per-launch UAC prompt. The parent desktop and machine-wide UAC policy are
   unchanged. Because the shell itself is elevated, apps it starts may also run elevated even when
   their manifests do not request it. `--anode-shell` keeps the alternative Anode desktop available;
   `--native-shell` remains accepted as a compatibility flag.
