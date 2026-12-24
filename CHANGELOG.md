@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A reliable full restart applies new startup options.** `anode restart [options]` now stops the running daemon, waits for both its control pipe and daemon mutex to disappear, and only then starts a fresh daemon. This closes the shutdown window where the pipe could disappear just before the old process released its single-instance mutex; `anode kill` remains a seat-only sign-out.
+
 - **The native Windows desktop is the default Seat shell.** The Seat uses Explorer inside the child
   session; the custom Anode desktop is opt-in with `--anode-shell`. Applications that request
   administrator rights use Windows' normal UAC flow. The Seat Host and daemon remain unelevated;
