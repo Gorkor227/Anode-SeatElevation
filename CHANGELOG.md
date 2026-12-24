@@ -2,16 +2,10 @@
 
 ## Unreleased
 
-- **The Seat keeps the real Windows desktop and opens apps with administrator rights.** Windows
-  Explorer remains the desktop inside the child session. The Seat Host and that session's Explorer
-  run with the signed-in administrator account's highest available token, so input can reach elevated
-  windows and ordinary Win32 apps opened from the Seat desktop inherit the token. Double-clicking
-  them no longer opens an Anode confirmation or a per-launch UAC prompt. The parent desktop and machine-wide UAC policy are
-  unchanged. Because the shell itself is elevated, apps it starts may also run elevated even when
-  their manifests do not request it. `--anode-shell` keeps the alternative Anode desktop available;
-  `--native-shell` remains accepted as a compatibility flag. `anode setup` registers a persistent
-  per-user, per-channel Task Scheduler task with the highest available token; Seat starts run that
-  task in the child-session ID. Run setup again after moving the executable or switching build paths.
+- **The native Windows desktop is the default Seat shell.** The Seat uses Explorer inside the child
+  session; the custom Anode desktop is opt-in with `--anode-shell`. Applications that request
+  administrator rights use Windows' normal UAC flow. The Seat Host and daemon remain unelevated;
+  `anode run --elevated` remains an explicit, separately approved launch path.
 
 - **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
   account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
