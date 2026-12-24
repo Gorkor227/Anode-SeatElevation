@@ -90,8 +90,20 @@ internal static partial class Cli
             case "__launch-elevated":
                 return ElevatedProgramLauncher.RunHelper(rest);
             case "__remove-seat-host-task":
-                try { SeatHostTask.Remove(Env.Channel); return 0; }
-                catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+                ConsoleBridge.Attach();
+                try
+                {
+                    bool removed = SeatHostTask.Remove(Env.Channel);
+                    Console.WriteLine(removed
+                        ? $"Removed elevated Seat Host task for channel '{Env.Channel}'."
+                        : $"No elevated Seat Host task was registered for channel '{Env.Channel}'.");
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex.Message);
+                    return 1;
+                }
             case "mcp":
                 return Mcp.McpServer.Run(_agentId).GetAwaiter().GetResult();
         }
