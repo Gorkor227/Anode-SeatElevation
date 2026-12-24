@@ -389,7 +389,9 @@ internal sealed class AnodeDaemon : IDisposable
                     id.Value,
                     Env.ExecutablePath,
                     hostCommandLine,
-                    AppContext.BaseDirectory);
+                    AppContext.BaseDirectory,
+                    elevated: true,
+                    purpose: "Anode seat host");
             }, cancel).ConfigureAwait(false);
 
             lock (_lifecycleGate)
