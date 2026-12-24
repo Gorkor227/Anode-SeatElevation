@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Anode.Core.Launch;
+using Anode.Core.Session;
 using Anode.Core.Util;
 
 namespace Anode.Seat;
@@ -19,7 +19,7 @@ internal static class NativeExplorerShell
     private static readonly TimeSpan ShellExitWait = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ShellStartWait = TimeSpan.FromSeconds(20);
 
-    internal readonly record struct LaunchPlan(string Executable, string WorkingDirectory, bool Elevated);
+    internal readonly record struct LaunchPlan(string Executable, string WorkingDirectory);
 
     internal static LaunchPlan BuildLaunchPlan(string windowsDirectory)
     {
@@ -27,22 +27,41 @@ internal static class NativeExplorerShell
             throw new ArgumentException("The Windows directory must be an absolute path.", nameof(windowsDirectory));
 
         string directory = Path.GetFullPath(windowsDirectory);
-        return new LaunchPlan(Path.Combine(directory, "explorer.exe"), directory, Elevated: true);
+        return new LaunchPlan(Path.Combine(directory, "explorer.exe"), directory);
+    }
+
+    internal static ProcessStartInfo BuildStartInfo(string windowsDirectory)
+    {
+        LaunchPlan plan = BuildLaunchPlan(windowsDirectory);
+        return new ProcessStartInfo
+        {
+            FileName = plan.Executable,
+            WorkingDirectory = plan.WorkingDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = false
+        };
     }
 
     /// <summary>
-    /// Replaces only Explorer processes in the verified child session. The replacement
-    /// is started through Task Scheduler's interactive-token path with RunLevel=Highest.
-    /// Returns false when Windows can start Explorer but the account has no elevated token.
+    /// Replaces only Explorer processes in the verified child session. The elevated
+    /// Seat Host starts the replacement directly, so it inherits the same token and
+    /// session without a second broker or a per-launch consent prompt.
+    /// Returns false when the account did not provide an elevated Seat Host token.
     /// </summary>
     internal static bool EnsureElevated(uint expectedSession)
     {
         if (expectedSession == 0 || expectedSession == uint.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(expectedSession));
 
-        LaunchPlan plan = BuildLaunchPlan(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        if (!File.Exists(plan.Executable))
-            throw new FileNotFoundException("Windows Explorer was not found.", plan.Executable);
+        if (!Preconditions.IsElevated())
+        {
+            Log.Warn("the Seat Host has no elevated token; leaving the existing Windows Explorer desktop unchanged");
+            return false;
+        }
+
+        ProcessStartInfo start = BuildStartInfo(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        if (!File.Exists(start.FileName))
+            throw new FileNotFoundException("Windows Explorer was not found.", start.FileName);
 
         using (Process? currentShell = GetShellProcess(expectedSession))
         {
@@ -58,14 +77,13 @@ internal static class NativeExplorerShell
         }
 
         StopExplorerProcesses(expectedSession);
-        Log.Info($"starting native Windows Explorer with the highest available token in child session {expectedSession}");
-        SeatLauncher.LaunchInSession(
-            expectedSession,
-            plan.Executable,
-            string.Empty,
-            plan.WorkingDirectory,
-            elevated: plan.Elevated,
-            purpose: "Anode native Explorer desktop");
+        using var launched = Process.Start(start)
+            ?? throw new InvalidOperationException("Windows did not create the elevated Explorer desktop process.");
+        if ((uint)launched.SessionId != expectedSession)
+            throw new InvalidOperationException(
+                $"Windows Explorer started in session {launched.SessionId}, not Anode child session {expectedSession}.");
+
+        Log.Info($"started native Explorer from the elevated Seat Host in child session {expectedSession} (pid {launched.Id})");
 
         var deadline = Stopwatch.StartNew();
         while (deadline.Elapsed < ShellStartWait)
@@ -89,7 +107,7 @@ internal static class NativeExplorerShell
                 $"Windows did not create an Explorer desktop in child session {expectedSession} within {ShellStartWait.TotalSeconds:0} seconds.");
 
         RequireExplorer(finalShell);
-        Log.Warn($"native Explorer is running in child session {expectedSession} but Windows did not give it an elevated token; automatic administrator launches are unavailable for this account");
+        Log.Warn($"native Explorer is running in child session {expectedSession} but Windows did not preserve the elevated token; automatic administrator launches are unavailable");
         return false;
     }
 
