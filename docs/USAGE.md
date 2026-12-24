@@ -56,7 +56,7 @@ anode setup                 # the two settings a seat needs
 anode setup --fps 60 --gpu  # and the two that make games usable
 ```
 
-You will see one UAC prompt. Setup also registers a hidden, per-user Task Scheduler task for this
+You will see one UAC prompt. Setup also registers a visible, per-user Task Scheduler task for this
 Anode channel and executable. Later Seat starts use it to place the Seat Host in the child session
 with your account's highest available token, without another UAC prompt. Run `anode setup` again
 after moving Anode or switching to a different build path. Decline the prompt and no changes are made.
