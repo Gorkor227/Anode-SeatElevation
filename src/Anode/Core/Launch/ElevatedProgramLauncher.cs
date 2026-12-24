@@ -12,8 +12,8 @@ namespace Anode.Core.Launch;
 
 /// <summary>
 /// Brokers one explicitly requested, user-approved elevated app launch from the
-/// parent desktop into the current Anode child session. Neither the daemon nor
-/// the seat host is elevated.
+/// parent desktop into the current Anode child session. The daemon stays unelevated;
+/// the Seat Host normally already runs with the account's highest available token.
 /// </summary>
 internal static class ElevatedProgramLauncher
 {
