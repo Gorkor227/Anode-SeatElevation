@@ -56,10 +56,8 @@ anode setup                 # the two settings a seat needs
 anode setup --fps 60 --gpu  # and the two that make games usable
 ```
 
-You will see one UAC prompt. Setup also registers a visible, per-user Task Scheduler task for this
-Anode channel and executable. Later Seat starts use it to place the Seat Host in the child session
-with your account's highest available token, without another UAC prompt. Run `anode setup` again
-after moving Anode or switching to a different build path. Decline the prompt and no changes are made.
+You will see one UAC prompt. It enables the Remote Desktop host and child sessions; decline it and
+nothing changes. Apps that request administrator rights continue to use Windows' normal UAC prompt.
 Exactly what setup changes is listed in [docs/SECURITY.md](SECURITY.md):
 
 | Setting | Value | Why |
@@ -75,10 +73,9 @@ listener: an enabled registry setting alone does not mean the machine is ready.
 It also warns when Windows signs local accounts in as Guest (`ForceGuest = 1`), which stops a
 local account's seat signing in; setup leaves that setting alone ([why and what to do](TROUBLESHOOTING.md#windows-refuses-the-right-password-for-a-local-account)).
 
-`anode setup --undo` removes this channel's elevated Seat Host task and turns child sessions back
-off, signing out a running seat. It deliberately leaves Remote Desktop enabled, because other software
-may depend on it; turn that off yourself in Settings if you want it off. It also leaves the `--fps 60`
-and `--gpu` values;
+`anode setup --undo` turns child sessions back off, signing out a running seat. It deliberately
+leaves Remote Desktop enabled, because other software may depend on it; turn that off yourself in
+Settings if you want it off. It also leaves the `--fps 60` and `--gpu` values;
 [SECURITY.md](SECURITY.md#what-anode-setup-changes) shows how to remove them.
 
 ---
@@ -94,14 +91,11 @@ anode start --native-shell   # compatibility flag; Windows Explorer is already t
 anode start --anode-shell    # optional Anode desktop with per-launch elevation prompts
 ```
 
-The verified seat host keeps the native Windows Explorer desktop in the child session. For an
-administrator account, it restarts only that session's Explorer with the account's highest available
-token. Win32 applications double-clicked from the Seat desktop inherit that token, so they do not
-need a separate Anode confirmation or a per-launch UAC prompt. The parent desktop, machine-wide UAC
-The parent desktop and machine-wide UAC policy remain unchanged. The Anode daemon stays
-unelevated; the Seat Host and Explorer run with the account's highest available token. Applications launched by this Explorer
-may also run elevated even when their own manifest does not request it; brokered or
-single-instance apps may reuse an already-running process and keep that process's token.
+The Seat uses the native Windows Explorer desktop inside the child session. The Seat Host and
+Explorer run with the signed-in user's normal token. When an application declares that it needs
+administrator rights, Windows shows its standard UAC prompt. Anode does not silently elevate the
+whole desktop; its daemon and Seat Host remain unelevated, and Anode cannot send input to UAC's secure
+desktop or to windows that Windows protects with a higher integrity level.
 
 Use `--anode-shell` only when you explicitly want the alternative Anode desktop and its
 per-launch elevation confirmation flow. `--native-shell` remains accepted for compatibility.
@@ -262,8 +256,8 @@ Debug builds are the `dev` channel.
 | Command | What it does |
 | --- | --- |
 | `anode doctor [--json]` | Check whether this machine can host a seat; changes nothing. Exits 1 when a check fails. `--json` prints `ready`, `version` and `checks`. |
-| `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions; register the per-user elevated Seat Host task (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
-| `anode setup --undo` | Remove the Seat Host task and turn child sessions back off, signing out a running seat. |
+| `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
+| `anode setup --undo` | Turn child sessions back off, signing out a running seat. |
 | `anode configure [auto\|codex\|claude\|both] [--no-skill]` | Register installed Codex/Claude Code CLIs and the `anode-desktop` skill, with backups. Restart the agent afterward. |
 | `anode start [options]` | Start Anode detached; returns when the seat is ready. Elevated native Windows Explorer is the default; `--anode-shell` selects the alternative Anode desktop. |
 | `anode capabilities [--json] [--no-capture]` | Report seat capture and known input blockers. `--no-capture` skips the capture probe. |
@@ -429,17 +423,15 @@ your session (session 1)                       the seat (child session, session 
 1. The daemon hosts the Remote Desktop ActiveX control, sets `ConnectToChildSession`, and connects to
    `localhost`. Windows signs a child session in with your existing credentials when delegation is
    available. `--sign-in` requests the native Windows credential dialog when needed.
-2. It waits for completed Windows login and `WTSGetChildSessionId`, then uses the per-user task
-   registered by the elevated `anode setup` step. The task's `RunEx` call uses
-   `TASK_RUN_USE_SESSION_ID` to place the fixed Seat Host executable inside that session.
-   Its `TASK_RUNLEVEL_HIGHEST` token belongs to the signed-in account (not SYSTEM); the daemon
-   remains unelevated.
-3. The Seat Host is an elevated interactive process when the signed-in account is an administrator.
-   It restarts only the child session's Explorer from its own token, so the native desktop and ordinary
-   applications opened there inherit the same token. **This is where the isolation comes from**:
-   `SendInput` posts to the Seat's input queue, screen capture reads its desktop, and processes it
-   starts remain in that child session. Files, account state and gamepads are still shared. The Seat
-   Host refuses to run at all if it finds itself outside the child session.
+2. It waits for completed Windows login and `WTSGetChildSessionId`, then uses the
+   Task Scheduler's `RunEx` with `TASK_RUN_USE_SESSION_ID` to place the Seat Host in that
+   session with the signed-in user's normal token. The temporary task is removed after launch.
+3. The Seat Host is an ordinary interactive process in the child session. Windows provides the
+   native Explorer desktop there; programs that request administrator privileges use the normal
+   Windows UAC flow. **This is where the isolation comes from**: `SendInput` posts to the Seat's
+   input queue, screen capture reads its desktop, and processes it starts remain in that child
+   session. Files, account state and gamepads are still shared. The Seat Host refuses to run at all
+   if it finds itself outside the child session.
 4. Stopping means `WTSLogoffSession` on the child session, which force-terminates everything in it.
    If that ever fails, Anode falls back to killing the session's processes directly.
 
