@@ -18,7 +18,11 @@ internal static class NativeExplorerChecks
             "the native desktop launch did not target Windows Explorer");
         Require(string.Equals(plan.WorkingDirectory, @"C:\Windows", StringComparison.OrdinalIgnoreCase),
             "the native desktop launch did not use the Windows directory");
-        Require(plan.Elevated, "the native Explorer desktop was not configured for the highest available token");
+        var start = NativeExplorerShell.BuildStartInfo(@"C:\Windows");
+        Require(string.Equals(start.FileName, @"C:\Windows\explorer.exe", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(start.WorkingDirectory, @"C:\Windows", StringComparison.OrdinalIgnoreCase)
+            && !start.UseShellExecute,
+            "the native Explorer process did not inherit the Seat Host token in the Windows directory");
         Require(SeatLauncher.RunLevel(elevated: true) == 1 && SeatLauncher.RunLevel(elevated: false) == 0,
             "Task Scheduler did not map elevated and ordinary launches to the expected run levels");
 
