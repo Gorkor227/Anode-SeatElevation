@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using System.Xml.Linq;
 using Anode.Core.Bridge;
 using Anode.Core.Launch;
+using Anode.Core.Session;
 using Anode.Core.Util;
 
 namespace Anode.Seat;
