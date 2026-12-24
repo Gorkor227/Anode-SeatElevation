@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using Microsoft.Win32;
 using Anode.Core.Util;
+using Anode.Core.Launch;
 
 namespace Anode.Core.Session;
 
@@ -44,6 +45,11 @@ internal static class Setup
 
         if (undo)
         {
+            TryStep(failed, done, "Remove elevated Seat Host task", () =>
+                SeatHostTask.Remove(Env.Channel)
+                    ? $"removed Anode-SeatHost-{Env.Channel}"
+                    : $"Anode-SeatHost-{Env.Channel} was not registered");
+
             TryStep(failed, done, "Disable child sessions", () =>
             {
                 ChildSession.Logoff();
@@ -133,6 +139,9 @@ internal static class Setup
                 reboot = true;
             }
         }
+
+        TryStep(failed, done, "Register elevated Seat Host task", () =>
+            SeatHostTask.Register(Env.ExecutablePath, Env.Channel, AppContext.BaseDirectory));
 
         return new Result(done, skipped, failed, reboot);
     }
