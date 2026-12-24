@@ -132,7 +132,7 @@ internal sealed class AnodeDaemon : IDisposable
         _window = new SeatWindow(_options);
         _window.StopSeatRequested += () => _ = StopSeatAsync("stopped from the viewer");
         _window.ReconnectRequested += () => _ = ReconnectAsync();
-        _window.SignInRequested += () => _ = ReconnectAsync(promptForCredentials: true);
+        _window.SignInRequested += () => _ = SignInFreshAsync();
         _window.QuitRequested += Quit;
         _window.Viewer.Connected += OnViewerConnected;
         _window.Viewer.LoginComplete += OnViewerLoginComplete;
@@ -468,6 +468,47 @@ internal sealed class AnodeDaemon : IDisposable
             await Task.Delay(50, cancel).ConfigureAwait(false);
         }
         return null;
+    }
+
+    /// <summary>
+    /// Starts a genuinely new Windows child-session logon. A credential-prompted viewer
+    /// reconnect alone can attach to the existing session and preserve its old logon
+    /// context; signing the child session out first ensures Windows creates a fresh one.
+    /// </summary>
+    internal async Task SignInFreshAsync()
+    {
+        bool busy;
+        lock (_lifecycleGate)
+            busy = _reconnecting || _changingDisplay || _state == "stopping" || Volatile.Read(ref _quitting) == 1;
+        if (busy) return;
+
+        bool hasSeat = _hostReady || _sessionId.HasValue || (_window?.Viewer.ConnectionState ?? 0) > 0;
+        if (!hasSeat)
+        {
+            try { hasSeat = _findChild().HasValue; }
+            catch (Exception ex) { Log.Warn($"could not check the current child session before fresh sign-in: {ex.Message}"); }
+        }
+
+        if (hasSeat)
+        {
+            var choice = MessageBox.Show(
+                "重新登录将注销当前 Windows Seat 会话，并关闭其中的所有程序及未保存工作。随后 Windows 会要求重新验证凭据。\n\n是否继续？",
+                "重新登录 Windows 会话",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+            if (choice != DialogResult.Yes) return;
+
+            var stopped = await StopSeatAsync("fresh Windows sign-in requested");
+            if (stopped.Bool("ok") != true)
+            {
+                MessageBox.Show(stopped.Str("error") ?? "无法安全注销当前 Seat，会话未重新创建。",
+                    "重新登录失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+        }
+
+        await ReconnectAsync(promptForCredentials: true);
     }
 
     // Called from the toolbar; keep the UI context for all ActiveX operations.
