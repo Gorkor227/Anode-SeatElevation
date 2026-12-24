@@ -573,8 +573,11 @@ If text still arrives wrong:
   `partlySent` is `true`, part of the character at `nextIndex` went out before the refusal: an Enter may
   have been pressed and not released, so it may already have taken effect, and Anode releases the key
   when the lease ends. Check the field before you send the rest; Anode never sends it again by itself.
-- **Windows may not report every refusal.** Input an elevated window doesn't accept may be dropped
-  without an error, so check the field after typing into one.
+- **An elevated window does not accept input.** Check `anode status --json` and look at
+  `seat.elevated`. It should be `true` for an administrator account. If it is `false`, the Seat Host
+  did not receive the account's elevated token; check the `[seat]` startup lines in `anode.log` and
+  restart Anode after resolving the Task Scheduler launch failure. UAC prompts and secure sign-in
+  screens are separate desktops and remain outside Anode's input scope.
 - **The seat stopped during a call.** The call ends with a lost connection or `typing_stopped`. Either
   way, stopping signs the seat out, which closes the program you were typing into, so don't send the
   rest.
