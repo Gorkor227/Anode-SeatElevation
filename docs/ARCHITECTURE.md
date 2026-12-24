@@ -72,12 +72,14 @@ well-formed call to a known tool with "Anode needs Windows 10 or 11", before any
 3. **Windows signs the seat in.** The control raises `OnConnecting`, `OnConnected`, `OnLoginComplete`.
 4. **Session id appears.** `WTSGetChildSessionId` starts returning a real id a moment after connect,
    so the daemon polls it for up to 60 seconds.
-5. **Seat host is placed.** `SeatLauncher` registers a hidden, temporary Task Scheduler task running
-   as the current user with an interactive token, calls `RunEx(null, TASK_RUN_USE_SESSION_ID, id, null)`,
-   and deletes the task. This is the documented way for a process in one session to start a process in
-   another, and it needs no elevation because it is the same user.
-6. **Handshake.** The seat host serves `\\.\pipe\anode-seat`; the daemon connects, retrying for 90
-   seconds because a fresh session has to start Explorer first, then sends `ping`.
+5. **Seat host is placed.** `SeatLauncher` registers a hidden, temporary Task Scheduler task for
+   the current user with an interactive token and `TASK_RUNLEVEL_HIGHEST`, calls
+   `RunEx(null, TASK_RUN_USE_SESSION_ID, id, null)`, then deletes the task. This places the host in
+   the child session with the account's highest available token (not SYSTEM). If the account is an
+   administrator, the host is elevated; the daemon remains unelevated.
+6. **Native desktop and handshake.** The elevated seat host replaces only the child session's
+   Explorer process with an Explorer started from its own token, waits for the shell window, then
+   serves `\\.\pipe\anode-seat`. The daemon connects and sends `ping`.
 7. **Ready.** State goes to `ready` and the control pipe starts forwarding.
 
 ## Where the isolation actually comes from
