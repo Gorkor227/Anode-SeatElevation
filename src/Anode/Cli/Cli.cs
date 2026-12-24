@@ -355,7 +355,8 @@ internal static partial class Cli
             KeepSeatOnExit = options.Flag("keep"),
             PromptForCredentials = options.Flag("sign-in"),
             ConfigureBackgroundRendering = !options.Flag("no-background-rendering"),
-            // Windows Explorer is the native Seat desktop; the Anode shell is opt-in.\n            UseAnodeShell = options.Flag("anode-shell")
+            // Windows Explorer is the native Seat desktop; the Anode shell is opt-in.
+            UseAnodeShell = options.Flag("anode-shell")
         };
         return AnodeDaemon.Run(seat);
     }
@@ -930,7 +931,7 @@ internal static partial class Cli
 
         Row("Work in the seat", "run", null, 0,
             "Start a normal program with the usual seat permissions, or explicitly request administrator rights for one executable. "
-                + "The elevated form asks for confirmation on the parent desktop, then shows the Windows UAC prompt. The daemon and seat host stay unelevated.",
+                + "The explicit elevated form asks for confirmation on the parent desktop and uses the Windows UAC prompt. The daemon stays unelevated; the Seat Host already runs with the highest available token.",
             ("anode run <program> [args]", "start a program inside the seat"),
             ("anode run --elevated <exe> [args]", "start one executable as administrator in the seat after explicit confirmation")),
         Row("Work in the seat", "steam", "force exe=", 1,
