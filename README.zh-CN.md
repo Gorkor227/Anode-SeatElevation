@@ -35,7 +35,7 @@
 
 ```powershell
 iwr -UseBasicParsing https://github.com/skulitom/Anode/releases/latest/download/install.ps1 -OutFile install.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-anode setup | Out-Host       # 在新终端中运行：一次管理员提示，每台电脑只需一次
+anode setup | Out-Host       # 一次 UAC 授权，同时登记 Seat 启动任务；更换构建目录后需重新运行
 anode configure | Out-Host   # 在 PATH 上找到的 Claude Code 和/或 Codex CLI 中注册 Anode
 ```
 
@@ -116,7 +116,7 @@ anode setup | Out-Host            # 一次管理员提示，每台电脑只需�
 anode configure | Out-Host        # 检测已安装的 Codex / Claude Code CLI
 ```
 
-`setup` 会启用远程桌面和子会话。它不添加防火墙规则，但可能会重启远程桌面服务，并断开现有的 RDP 会话。[查看具体改动](docs/SECURITY.md#what-anode-setup-changes)。
+`setup` 会启用远程桌面和子会话，并为当前 Windows 用户及 Anode channel 登记一个高权限 Seat Host 任务。更新到不同目录下的构建版本后，需要从新版本再次运行 `anode setup` 来更新任务路径。它不添加防火墙规则，但可能会重启远程桌面服务，并断开现有的 RDP 会话。[查看具体改动](docs/SECURITY.md#what-anode-setup-changes)。
 
 `configure` 会备份客户端设置，按绝对路径注册 Anode，设置 420 秒的工具超时，并安装能被智能体自动发现的 `anode-desktop` 技能。用 `anode configure codex` 或 `anode configure claude` 只选择一个客户端，或加上 `--no-skill` 只做 MCP 注册。装了 Claude Code 插件？它已经在 Claude Code 中注册了 Anode 和技能，所以请跳过 `anode configure`，或者运行 `anode configure codex` 只添加 Codex。**重启你的智能体会话**来加载工具。Claude Desktop：[把 Anode 加入它的配置](docs/CONNECTING-AGENTS.md#claude-desktop)。VS Code、Cursor 和其他客户端：[连接智能体](docs/CONNECTING-AGENTS.md#3-any-other-mcp-client)。
 
