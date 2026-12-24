@@ -88,6 +88,19 @@ internal static class SeatHost
                 return 4;
             }
         }
+        else
+        {
+            try
+            {
+                if (!NativeExplorerShell.EnsureElevated(session))
+                    Log.Warn("the native Explorer desktop is available, but this Windows account has no elevated token; applications launched from it will not be elevated");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("could not prepare the native Explorer desktop in its verified child session", ex);
+                return 5;
+            }
+        }
 
         using var server = new JsonPipeServer(Env.SeatPipe, HandleAsync);
         server.Start();
