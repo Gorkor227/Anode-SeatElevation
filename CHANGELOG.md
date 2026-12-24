@@ -9,9 +9,9 @@
   them no longer opens an Anode confirmation or a per-launch UAC prompt. The parent desktop and machine-wide UAC policy are
   unchanged. Because the shell itself is elevated, apps it starts may also run elevated even when
   their manifests do not request it. `--anode-shell` keeps the alternative Anode desktop available;
-  `--native-shell` remains accepted as a compatibility flag.
-
-## Unreleased
+  `--native-shell` remains accepted as a compatibility flag. `anode setup` registers a persistent
+  per-user, per-channel Task Scheduler task with the highest available token; Seat starts run that
+  task in the child-session ID. Run setup again after moving the executable or switching build paths.
 
 - **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
   account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
