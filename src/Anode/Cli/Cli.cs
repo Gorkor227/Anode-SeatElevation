@@ -337,6 +337,8 @@ internal static partial class Cli
         return result.Failed.Count == 0 ? 0 : 1;
     }
 
+    internal static bool UsesAnodeShell(string[] args) => new Args(args).Flag("anode-shell");
+
     private static int Up(string[] args)
     {
         var options = new Args(args);
@@ -356,7 +358,7 @@ internal static partial class Cli
             PromptForCredentials = options.Flag("sign-in"),
             ConfigureBackgroundRendering = !options.Flag("no-background-rendering"),
             // Windows Explorer is the native Seat desktop; the Anode shell is opt-in.
-            UseAnodeShell = options.Flag("anode-shell")
+            UseAnodeShell = UsesAnodeShell(args)
         };
         return AnodeDaemon.Run(seat);
     }
