@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
+using System.Security.Principal;
 using Microsoft.Win32;
 using Anode.Core.Util;
 using Anode.Core.Launch;
@@ -22,6 +23,8 @@ namespace Anode.Core.Session;
 ///   4. Optionally bEnumerateHWBeforeSW = 1, the documented "use the hardware graphics
 ///      adapter for Remote Desktop sessions" policy. Without it the seat renders on the
 ///      software adapter, which is fine for a text editor and hopeless for a game.
+///   5. A per-user, per-channel Task Scheduler task that starts the Seat Host in the child
+///      session with the signed-in account's highest available token.
 /// </summary>
 internal static class Setup
 {
@@ -32,10 +35,15 @@ internal static class Setup
     public sealed record Result(List<string> Done, List<string> Skipped, List<string> Failed, bool RebootSuggested);
 
     /// <summary>Runs the elevated half. Throws when not elevated.</summary>
-    public static Result Apply(bool setFrameRate, bool useGpu, bool undo)
+    public static Result Apply(bool setFrameRate, bool useGpu, bool undo, string? expectedUser = null)
     {
         if (!Preconditions.IsElevated())
             throw new UnauthorizedAccessException("Setup must run elevated.");
+        string currentUser = WindowsIdentity.GetCurrent().Name;
+        if (expectedUser is not null
+            && !string.Equals(currentUser, expectedUser, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException(
+                $"Administrator approval used {currentUser}, but this Seat belongs to {expectedUser}. Use the same Windows account for Anode setup and the Seat.");
 
         var done = new List<string>();
         var skipped = new List<string>();
