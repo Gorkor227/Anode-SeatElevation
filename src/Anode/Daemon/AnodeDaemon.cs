@@ -875,7 +875,7 @@ internal sealed class AnodeDaemon : IDisposable
     /// <summary>
     /// Starts one explicitly selected executable in the current child session after
     /// an Anode confirmation on the parent desktop and Windows UAC approval.
-    /// The daemon stays unelevated; only the one-shot helper and requested app are elevated.
+    /// The daemon stays unelevated; the Seat Host and requested app use the account's highest available token.
     /// </summary>
     private JsonObject LaunchElevatedProgram(JsonObject request)
     {
