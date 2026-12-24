@@ -378,10 +378,17 @@ internal sealed class AnodeDaemon : IDisposable
 
             _seat = await ConnectHostAsync(Env.SeatPipe, () =>
             {
+                var hostArguments = new List<string>
+                {
+                    "--channel", Env.Channel, "__seat-host",
+                    "--state-dir", Env.StateDirectory
+                };
+                if (_options.UseAnodeShell) hostArguments.Add("--anode-shell");
+                string hostCommandLine = string.Join(" ", hostArguments.Select(DaemonLauncher.Quote));
                 SeatLauncher.LaunchInSession(
                     id.Value,
                     Env.ExecutablePath,
-                    $"--channel {Env.Channel} __seat-host --state-dir " + DaemonLauncher.Quote(Env.StateDirectory),
+                    hostCommandLine,
                     AppContext.BaseDirectory);
             }, cancel).ConfigureAwait(false);
 
