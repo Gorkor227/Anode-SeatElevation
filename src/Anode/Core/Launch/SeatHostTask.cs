@@ -76,7 +76,7 @@ internal static class SeatHostTask
             task.RegistrationInfo.Description =
                 $"Starts the Anode Seat Host in the current child session with the highest available token ({channel}).";
             task.Settings.Enabled = true;
-            task.Settings.Hidden = true;
+            task.Settings.Hidden = false;
             task.Settings.AllowDemandStart = true;
             task.Settings.DisallowStartIfOnBatteries = false;
             task.Settings.StopIfGoingOnBatteries = false;
