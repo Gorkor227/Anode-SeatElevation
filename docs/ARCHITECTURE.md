@@ -72,12 +72,12 @@ well-formed call to a known tool with "Anode needs Windows 10 or 11", before any
 3. **Windows signs the seat in.** The control raises `OnConnecting`, `OnConnected`, `OnLoginComplete`.
 4. **Session id appears.** `WTSGetChildSessionId` starts returning a real id a moment after connect,
    so the daemon polls it for up to 60 seconds.
-5. **Seat host is placed.** `SeatLauncher` registers a hidden, temporary Task Scheduler task for
-   the current user with an interactive token and `TASK_RUNLEVEL_HIGHEST`, calls
-   `RunEx(null, TASK_RUN_USE_SESSION_ID, id, null)`, then deletes the task. This places the host in
-   the child session with the account's highest available token (not SYSTEM). If the account is an
-   administrator, the host is elevated; the daemon remains unelevated.
-6. **Native desktop and handshake.** The elevated seat host replaces only the child session's
+5. **Seat host is placed.** Elevated `anode setup` registers a persistent task for the
+   current user and channel with `TASK_RUNLEVEL_HIGHEST`. The unelevated daemon calls its
+   `RunEx(parameters, TASK_RUN_USE_SESSION_ID, id, null)` method. This starts the fixed Anode
+   executable interactively in the child session with the account's highest available token (not
+   SYSTEM). The task is updated when setup is run from a new executable path.
+6. **Native desktop and handshake.** The elevated Seat Host replaces only the child session's
    Explorer process with an Explorer started from its own token, waits for the shell window, then
    serves `\\.\pipe\anode-seat`. The daemon connects and sends `ping`.
 7. **Ready.** State goes to `ready` and the control pipe starts forwarding.
