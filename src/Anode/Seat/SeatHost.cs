@@ -55,7 +55,7 @@ internal static class SeatHost
         if (Preconditions.IsElevated())
             Log.Info("seat host has the account's highest available token");
         else
-            Log.Warn("seat host has no elevated token; elevated-window input and automatic administrator launches may be unavailable");
+            Log.Info("seat host is running with the normal user token; Windows UAC handles applications that request administrator rights");
         // Screenshots and input use the seat's physical pixels at every scale, as the desktop worker's bounds do.
         if (!SeatDisplay.UsePhysicalPixels()) Log.Warn("could not make the seat host DPI aware; above 100% scaling, screenshots and input use DPI-scaled coordinates");
 
