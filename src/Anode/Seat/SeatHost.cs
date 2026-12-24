@@ -52,6 +52,10 @@ internal static class SeatHost
         Log.SetRole("seat");
         uint session = ChildSession.CurrentSessionId();
         Log.Info($"seat host starting in session {session} (pid {System.Environment.ProcessId})");
+        if (Preconditions.IsElevated())
+            Log.Info("seat host has the account's highest available token");
+        else
+            Log.Warn("seat host has no elevated token; elevated-window input and automatic administrator launches may be unavailable");
         // Screenshots and input use the seat's physical pixels at every scale, as the desktop worker's bounds do.
         if (!SeatDisplay.UsePhysicalPixels()) Log.Warn("could not make the seat host DPI aware; above 100% scaling, screenshots and input use DPI-scaled coordinates");
 
@@ -288,6 +292,7 @@ internal static class SeatHost
                 {
                     ["session"] = ChildSession.CurrentSessionId(),
                     ["pid"] = System.Environment.ProcessId,
+                    ["elevated"] = Preconditions.IsElevated(),
                     ["user"] = System.Environment.UserName,
                     ["uptimeSeconds"] = Math.Round(Uptime.Elapsed.TotalSeconds, 1),
                     ["screen"] = display.ToJson(),
