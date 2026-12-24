@@ -1,0 +1,29 @@
+using Anode.Seat;
+
+namespace Anode.Cli;
+
+/// <summary>Checks the native Explorer launch policy without starting or replacing a desktop shell.</summary>
+internal static class NativeExplorerChecks
+{
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    public static string Configuration()
+    {
+        var plan = NativeExplorerShell.BuildLaunchPlan(@"C:\Windows");
+        Require(string.Equals(plan.Executable, @"C:\Windows\explorer.exe", StringComparison.OrdinalIgnoreCase),
+            "the native desktop launch did not target Windows Explorer");
+        Require(string.Equals(plan.WorkingDirectory, @"C:\Windows", StringComparison.OrdinalIgnoreCase),
+            "the native desktop launch did not use the Windows directory");
+        Require(plan.Elevated, "the native Explorer desktop was not configured for the highest available token");
+
+        bool relativeRejected = false;
+        try { NativeExplorerShell.BuildLaunchPlan(@"Windows"); }
+        catch (ArgumentException) { relativeRejected = true; }
+        Require(relativeRejected, "a relative Windows directory was accepted");
+
+        return "native Windows Explorer is the default shell launch target and uses the highest available interactive token; relative system paths are refused";
+    }
+}
