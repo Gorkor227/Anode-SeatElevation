@@ -47,7 +47,7 @@ internal static partial class Cli
         }
 
         // Resolve before any role logs, including scheduled and elevated launches.
-        if (command is "up" or "start" or "rendering" or "__seat-host" or "__apply-setup" or "__launch-elevated" or "__log-probe")
+        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__log-probe")
         {
             try
             {
@@ -67,6 +67,8 @@ internal static partial class Cli
         {
             case "__seat-host":
                 return Seat.SeatHost.Run();
+            case "__seat-shell":
+                return Seat.SeatShell.Run();
             case "__desktop-worker":
                 return Core.Desktop.DesktopWorker.Run();
             case "__exec-worker":
