@@ -78,14 +78,16 @@ In PowerShell, run the first line, then open a **new terminal** for the next two
 
 ```powershell
 iwr -UseBasicParsing https://github.com/skulitom/Anode/releases/latest/download/install.ps1 -OutFile install.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-anode setup | Out-Host       # in a NEW terminal: one administrator prompt, once per machine
+anode setup | Out-Host       # one UAC approval registers the Seat launcher too; rerun after moving Anode
 anode configure | Out-Host   # registers Anode with the Claude Code and/or Codex CLIs on your PATH
 ```
 
-`anode setup` can restart Remote Desktop Services, which disconnects any Remote Desktop session to
-this PC, so run it at the machine itself. If you sign in to Windows only with a PIN or Windows Hello,
-the seat needs your Windows password to sign in, and Windows may ask for it again when you create
-another seat: see [sign-in](docs/TROUBLESHOOTING.md#it-asks-for-a-password-every-time).
+`anode setup` registers a per-user, per-channel Seat Host task for this executable, in addition
+to the machine settings. Run it again after updating to a build in a different directory. It can
+restart Remote Desktop Services, which disconnects any Remote Desktop session to this PC, so run it
+at the machine itself. If you sign in to Windows only with a PIN or Windows Hello, the seat needs
+your Windows password to sign in, and Windows may ask for it again when you create another seat:
+see [sign-in](docs/TROUBLESHOOTING.md#it-asks-for-a-password-every-time).
 
 Restart your agent session and ask it:
 
