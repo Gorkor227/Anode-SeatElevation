@@ -12,7 +12,7 @@ using Anode.Daemon;
 
 namespace Anode.Cli;
 
-/// <summary>Command-line front end. Every command except `up`, `setup` and the internal
+/// <summary>Command-line front end. Every command except `up`, `restart`, `setup` and the internal
 /// roles is a thin client of the running daemon.</summary>
 internal static partial class Cli
 {
@@ -47,7 +47,7 @@ internal static partial class Cli
         }
 
         // Resolve before any role logs, including scheduled and elevated launches.
-        if (command is "up" or "start" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__log-probe")
+        if (command is "up" or "start" or "restart" or "rendering" or "__seat-host" or "__seat-shell" or "__apply-setup" or "__launch-elevated" or "__log-probe")
         {
             try
             {
@@ -111,6 +111,7 @@ internal static partial class Cli
                 "selftest" or "self-test" => SelfTest.Run(rest),
                 "setup" => Setup(rest),
                 "up" => Up(rest),
+                "restart" => Restart(rest).GetAwaiter().GetResult(),
                 "start" => StartDetached(rest).GetAwaiter().GetResult(),
                 "status" => Status(rest).GetAwaiter().GetResult(),
                 "lease" => LeaseCommand(rest).GetAwaiter().GetResult(),
@@ -506,6 +507,17 @@ internal static partial class Cli
     }
 
     /// <summary>
+    /// Stops the existing daemon completely before starting a fresh one with the supplied options.
+    /// Unlike `kill`, this also releases the daemon instance so startup options such as --clipboard
+    /// and the shell selection are applied by the new process.
+    /// </summary>
+    private static async Task<int> Restart(string[] args)
+    {
+        int quitCode = await Quit().ConfigureAwait(false);
+        return quitCode == 0 ? Up(args) : quitCode;
+    }
+
+    /// <summary>
     /// Returns once Anode has exited, so a following `anode start` reaches a new daemon that
     /// applies its options instead of the one still shutting down.
     /// </summary>
@@ -524,7 +536,9 @@ internal static partial class Cli
         while (DateTime.UtcNow < deadline)
         {
             using var probe = await JsonPipeClient.TryConnectAsync(Env.ControlPipe, 300);
-            if (probe is null) return 0;
+            // The control pipe can disappear during Dispose just before Run releases its
+            // daemon mutex. Waiting for both prevents the next process racing that final release.
+            if (probe is null && !SeatSlot.Exists(Env.DaemonMutex)) return 0;
             await Task.Delay(300);
         }
         Console.Error.WriteLine("Anode accepted quit but is still running after 60 seconds. Check `anode status`.");
@@ -900,6 +914,10 @@ internal static partial class Cli
         Row("Run a seat", "up", SeatOptionList, 0,
             "Runs until Anode quits. In PowerShell, append | Out-Host to see its errors.",
             ("anode up [options]", "run Anode in this process; the viewer opens unless --hidden")),
+        Row("Run a seat", "restart", SeatOptionList, 0,
+            "Stops the old daemon and waits for both its control pipe and instance mutex to be released before starting a new one. "
+            + "Use this when changing startup options; unlike `kill`, it restarts Anode itself.",
+            ("anode restart [options]", "fully restart Anode and apply the supplied startup options")),
         Row("Run a seat", "show hide", "", 0,
             "Keep the viewer hidden during background automation unless someone wants to watch.",
             ("anode show | hide", "show or hide the viewer window; the seat keeps running")),
@@ -1295,9 +1313,9 @@ internal static partial class Cli
         {
             case "setup" when options.Value("fps") is { } fps && fps != "60":
                 throw new UsageException("--fps accepts only 60.");
-            case "start" or "up" when options.Flag("sign-in") && options.Flag("hidden"):
+            case "start" or "up" or "restart" when options.Flag("sign-in") && options.Flag("hidden"):
                 throw new UsageException("--sign-in requires a visible viewer; remove --hidden.");
-            case "start" or "up" when options.Flag("native-shell") && options.Flag("anode-shell"):
+            case "start" or "up" or "restart" when options.Flag("native-shell") && options.Flag("anode-shell"):
                 throw new UsageException("Choose either --native-shell or --anode-shell, not both.");
             case "control" when words.Count == 1 && words[0].ToLowerInvariant() is not ("take" or "give"):
                 throw new UsageException($"control takes take or give, not '{words[0]}'.");
