@@ -138,6 +138,7 @@ internal static class SelfTest
         });
         Check(results, "elevated launch validation", ElevatedLaunchChecks.PayloadAndValidation);
         Check(results, "Anode Shell configuration", SeatShellChecks.Configuration);
+        Check(results, "native Explorer shell", NativeExplorerChecks.Configuration);
         Check(results, "launch arguments", TransportChecks.LaunchArguments);
         Check(results, "Steam launch guard", DiagnosticsChecks.SteamLaunchGuard);
         Check(results, "run behind a Windows prompt", DiagnosticsChecks.PendingLaunch);
