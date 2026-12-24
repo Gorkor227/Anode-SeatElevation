@@ -82,17 +82,24 @@ yourself in Settings if you want it off. It also leaves the `--fps 60` and `--gp
 ## Bring a seat up
 
 ```powershell
-anode up                     # foreground, viewer visible; Anode Shell is the seat desktop
+anode up                     # foreground, viewer visible; native Windows Explorer desktop
 anode start                  # detached, returns when the seat is ready
 anode start --hidden         # the same, with the viewer kept closed
 anode up --width 1920 --height 1080 --audio
-anode start --native-shell   # use Windows Explorer instead of Anode Shell
+anode start --native-shell   # compatibility flag; Windows Explorer is already the default
+anode start --anode-shell    # optional Anode desktop with per-launch elevation prompts
 ```
 
-Anode Shell is started by the verified seat host inside the child session. It mediates launches
-from its own desktop: executables whose manifests request administrator privileges go through the
-parent-session confirmation and Windows UAC flow. The daemon and seat host remain unelevated.
-Use `--native-shell` only when you explicitly want the Windows shell instead.
+The verified seat host keeps the native Windows Explorer desktop in the child session. For an
+administrator account, it restarts only that session's Explorer with the account's highest available
+token. Win32 applications double-clicked from the Seat desktop inherit that token, so they do not
+need a separate Anode confirmation or a per-launch UAC prompt. The parent desktop, machine-wide UAC
+policy, Anode daemon and seat host remain unchanged and unelevated. Applications launched by this
+Explorer may also run elevated even when their own manifest does not request it; brokered or
+single-instance apps may reuse an already-running process and keep that process's token.
+
+Use `--anode-shell` only when you explicitly want the alternative Anode desktop and its
+per-launch elevation confirmation flow. `--native-shell` remains accepted for compatibility.
 
 The viewer appears **without taking focus**, so a seat can come up mid-sentence without eating your
 keystrokes. It starts in **view only**: your stray clicks do not reach the seat. Press
@@ -253,7 +260,7 @@ Debug builds are the `dev` channel.
 | `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
 | `anode setup --undo` | Turn child sessions back off, signing out a running seat. |
 | `anode configure [auto\|codex\|claude\|both] [--no-skill]` | Register installed Codex/Claude Code CLIs and the `anode-desktop` skill, with backups. Restart the agent afterward. |
-| `anode start [options]` | Start Anode detached; returns when the seat is ready. Anode Shell is the default; `--native-shell` uses Windows Explorer. |
+| `anode start [options]` | Start Anode detached; returns when the seat is ready. Elevated native Windows Explorer is the default; `--anode-shell` selects the alternative Anode desktop. |
 | `anode capabilities [--json] [--no-capture]` | Report seat capture and known input blockers. `--no-capture` skips the capture probe. |
 
 ### Run the seat
