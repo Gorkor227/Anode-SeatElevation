@@ -137,12 +137,6 @@ try {
     }
     $undo = $UndoSetup -or (Ask 'Also turn off Windows child sessions and restore the Remote Desktop rendering preference that Anode changed? This signs out any seat and asks for administrator approval.')
 
-    # Remove this installation's persistent elevated Seat Host task before deleting its executable.
-    & $exe __remove-seat-host-task | Out-Host
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not remove the elevated Seat Host task. Nothing else was removed; check Task Scheduler permissions and try uninstalling again.'
-    }
-
     # Registrations that would otherwise point agents at a missing executable.
     $connector = Join-Path $InstallDirectory 'connect-agents.ps1'
     if (Test-Path -LiteralPath $connector -PathType Leaf) {
