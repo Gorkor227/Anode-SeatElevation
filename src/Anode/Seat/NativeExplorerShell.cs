@@ -157,11 +157,12 @@ internal static class NativeExplorerShell
         try
         {
             var process = Process.GetProcessById(checked((int)processId));
-            if ((uint)process.SessionId != expectedSession)
+            int actualSession = process.SessionId;
+            if ((uint)actualSession != expectedSession)
             {
                 process.Dispose();
                 throw new InvalidOperationException(
-                    $"The current shell window belongs to session {process.SessionId}, not Anode child session {expectedSession}.");
+                    $"The current shell window belongs to session {actualSession}, not Anode child session {expectedSession}.");
             }
             return process;
         }
