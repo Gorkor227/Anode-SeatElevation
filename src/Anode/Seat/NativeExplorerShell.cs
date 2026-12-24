@@ -7,10 +7,10 @@ using Anode.Core.Util;
 namespace Anode.Seat;
 
 /// <summary>
-/// Keeps the normal Windows Explorer desktop in the child session, but runs that
-/// session's shell with the account's highest available token. Ordinary Win32
-/// applications launched from Explorer inherit its token; the parent desktop is
-/// not changed and the machine-wide UAC policy is left alone.
+/// Keeps the normal Windows Explorer desktop in the child session and runs it with
+/// the account's highest available token. The Seat Host is launched the same way so it
+/// can control elevated windows. Ordinary Win32 applications launched from Explorer
+/// inherit its token; the parent desktop and machine-wide UAC policy are left alone.
 /// </summary>
 internal static class NativeExplorerShell
 {
