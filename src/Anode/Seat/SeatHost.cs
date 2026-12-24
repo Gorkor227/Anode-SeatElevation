@@ -79,15 +79,6 @@ internal static class SeatHost
         }
         catch (Exception ex) { Log.Error("could not start keeping virtual controllers inside the seat", ex); }
 
-        using var server = new JsonPipeServer(Env.SeatPipe, HandleAsync);
-        server.Start();
-        using var expiry = new System.Threading.Timer(_ =>
-        {
-            try { Lease.ExpireIdle(); }
-            catch (Exception ex) { Log.Error("lease cleanup failed; desktop transfer remains blocked", ex); }
-        }, null, 1000, 1000);
-        Log.Info($"seat host listening on \\\\.\\pipe\\{Env.SeatPipe}");
-
         if (startAnodeShell)
         {
             try { StartAnodeShell(session); }
@@ -97,6 +88,15 @@ internal static class SeatHost
                 return 4;
             }
         }
+
+        using var server = new JsonPipeServer(Env.SeatPipe, HandleAsync);
+        server.Start();
+        using var expiry = new System.Threading.Timer(_ =>
+        {
+            try { Lease.ExpireIdle(); }
+            catch (Exception ex) { Log.Error("lease cleanup failed; desktop transfer remains blocked", ex); }
+        }, null, 1000, 1000);
+        Log.Info($"seat host listening on \\\\.\\pipe\\{Env.SeatPipe}");
 
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { Audio.CancelPlayback(); Jobs.Dispose(); Gamepads.Dispose(); _padIsolation?.Dispose(); };
         Stopping.Wait();
@@ -124,11 +124,11 @@ internal static class SeatHost
                 $"Anode Shell started in session {actualSession}, not the verified child session {expectedSession}.");
         }
 
-        if (!shell.WaitForInputIdle(15_000) || shell.HasExited)
+        if (!shell.WaitForInputIdle(15_000) || shell.HasExited || shell.MainWindowHandle == IntPtr.Zero)
             throw new InvalidOperationException(
-                "Anode Shell did not become ready as a desktop process in the child session.");
+                "Anode Shell did not create a ready desktop window in the child session.");
 
-        Log.Info($"Anode Shell process ready in child session {actualSession} (pid {shell.Id})");
+        Log.Info($"Anode Shell window ready in child session {actualSession} (pid {shell.Id})");
     }
 
     /// <summary>The daemon's display operation: the startup display, or a change it makes through the viewer.</summary>
