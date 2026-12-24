@@ -56,8 +56,11 @@ anode setup                 # the two settings a seat needs
 anode setup --fps 60 --gpu  # and the two that make games usable
 ```
 
-You will see one UAC prompt. Decline it and nothing changes. Exactly what it does, and nothing
-else, is listed in [docs/SECURITY.md](SECURITY.md):
+You will see one UAC prompt. Setup also registers a hidden, per-user Task Scheduler task for this
+Anode channel and executable. Later Seat starts use it to place the Seat Host in the child session
+with your account's highest available token, without another UAC prompt. Run `anode setup` again
+after moving Anode or switching to a different build path. Decline the prompt and no changes are made.
+Exactly what setup changes is listed in [docs/SECURITY.md](SECURITY.md):
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -72,9 +75,10 @@ listener: an enabled registry setting alone does not mean the machine is ready.
 It also warns when Windows signs local accounts in as Guest (`ForceGuest = 1`), which stops a
 local account's seat signing in; setup leaves that setting alone ([why and what to do](TROUBLESHOOTING.md#windows-refuses-the-right-password-for-a-local-account)).
 
-`anode setup --undo` turns child sessions back off, signing out a running seat first. It
-deliberately leaves Remote Desktop enabled, because other software may depend on it; turn that off
-yourself in Settings if you want it off. It also leaves the `--fps 60` and `--gpu` values;
+`anode setup --undo` removes this channel's elevated Seat Host task and turns child sessions back
+off, signing out a running seat. It deliberately leaves Remote Desktop enabled, because other software
+may depend on it; turn that off yourself in Settings if you want it off. It also leaves the `--fps 60`
+and `--gpu` values;
 [SECURITY.md](SECURITY.md#what-anode-setup-changes) shows how to remove them.
 
 ---
@@ -94,8 +98,8 @@ The verified seat host keeps the native Windows Explorer desktop in the child se
 administrator account, it restarts only that session's Explorer with the account's highest available
 token. Win32 applications double-clicked from the Seat desktop inherit that token, so they do not
 need a separate Anode confirmation or a per-launch UAC prompt. The parent desktop, machine-wide UAC
-policy and parent desktop remain unchanged. The Anode daemon stays unelevated; the Seat Host
-and Explorer run with the account's highest available token. Applications launched by this Explorer
+The parent desktop and machine-wide UAC policy remain unchanged. The Anode daemon stays
+unelevated; the Seat Host and Explorer run with the account's highest available token. Applications launched by this Explorer
 may also run elevated even when their own manifest does not request it; brokered or
 single-instance apps may reuse an already-running process and keep that process's token.
 
@@ -258,8 +262,8 @@ Debug builds are the `dev` channel.
 | Command | What it does |
 | --- | --- |
 | `anode doctor [--json]` | Check whether this machine can host a seat; changes nothing. Exits 1 when a check fails. `--json` prints `ready`, `version` and `checks`. |
-| `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
-| `anode setup --undo` | Turn child sessions back off, signing out a running seat. |
+| `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions; register the per-user elevated Seat Host task (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
+| `anode setup --undo` | Remove the Seat Host task and turn child sessions back off, signing out a running seat. |
 | `anode configure [auto\|codex\|claude\|both] [--no-skill]` | Register installed Codex/Claude Code CLIs and the `anode-desktop` skill, with backups. Restart the agent afterward. |
 | `anode start [options]` | Start Anode detached; returns when the seat is ready. Elevated native Windows Explorer is the default; `--anode-shell` selects the alternative Anode desktop. |
 | `anode capabilities [--json] [--no-capture]` | Report seat capture and known input blockers. `--no-capture` skips the capture probe. |
