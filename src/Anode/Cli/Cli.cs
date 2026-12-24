@@ -877,8 +877,8 @@ internal static partial class Cli
             + Links.Connecting,
             ("anode configure [auto|codex|claude|both] [--no-skill]", "register Codex/Claude Code and the skill; restart the agent")),
         Row("Start here", "start", SeatOptionList, 0,
-            "Windows Explorer is the default Seat desktop and runs with the account's highest available token, so apps opened from it inherit that token. "
-            + "--anode-shell opts into the alternative Anode desktop. If Anode is already running, start brings its seat up if needed and ignores shell options. --sign-in needs a visible viewer and a new daemon.",
+            "Windows Explorer is the default Seat desktop. Apps that request administrator rights use Windows' normal UAC prompt. "
+            + "--anode-shell opts into the alternative Anode desktop and its per-launch confirmation flow. If Anode is already running, start brings its seat up if needed and ignores shell options. --sign-in needs a visible viewer and a new daemon.",
             ("anode start --hidden", "start the seat in the background; returns when it is ready"),
             ("anode start [options]", "the same, with the viewer open unless --hidden")),
         Row("Start here", "capabilities", null, 0,
@@ -933,7 +933,7 @@ internal static partial class Cli
 
         Row("Work in the seat", "run", null, 0,
             "Start a normal program with the usual seat permissions, or explicitly request administrator rights for one executable. "
-                + "The explicit elevated form asks for confirmation on the parent desktop and uses the Windows UAC prompt. The daemon stays unelevated; the Seat Host already runs with the highest available token.",
+                + "The explicit elevated form asks for confirmation on the parent desktop and uses the Windows UAC prompt. The daemon and Seat Host remain unelevated.",
             ("anode run <program> [args]", "start a program inside the seat"),
             ("anode run --elevated <exe> [args]", "start one executable as administrator in the seat after explicit confirmation")),
         Row("Work in the seat", "steam", "force exe=", 1,
