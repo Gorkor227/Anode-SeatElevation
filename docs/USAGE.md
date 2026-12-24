@@ -259,7 +259,7 @@ Debug builds are the `dev` channel.
 | `anode setup [--fps 60] [--gpu]` | Enable Remote Desktop and child sessions (one UAC prompt). `--fps 60` and `--gpu` add the two game settings. |
 | `anode setup --undo` | Turn child sessions back off, signing out a running seat. |
 | `anode configure [auto\|codex\|claude\|both] [--no-skill]` | Register installed Codex/Claude Code CLIs and the `anode-desktop` skill, with backups. Restart the agent afterward. |
-| `anode start [options]` | Start Anode detached; returns when the seat is ready. Elevated native Windows Explorer is the default; `--anode-shell` selects the alternative Anode desktop. |
+| `anode start [options]` | Start Anode detached; returns when the seat is ready. Native Windows Explorer is the default; `--anode-shell` selects the alternative Anode desktop. |
 | `anode capabilities [--json] [--no-capture]` | Report seat capture and known input blockers. `--no-capture` skips the capture probe. |
 
 ### Run the seat
