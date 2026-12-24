@@ -319,8 +319,10 @@ internal static partial class Cli
             }
             Console.WriteLine("\nApprove the prompt Windows is about to show.\n");
 
+            string setupUser = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
             string forwarded = "__apply-setup" + (undo ? " --undo" : string.Empty)
                 + (fps ? " --fps 60" : string.Empty) + (gpu ? " --gpu" : string.Empty)
+                + " --setup-user " + DaemonLauncher.Quote(setupUser)
                 + " --state-dir " + DaemonLauncher.Quote(Env.StateDirectory);
             int code = Core.Session.Setup.RelaunchElevated(forwarded);
             if (code == 1223) return code;
@@ -342,7 +344,8 @@ internal static partial class Cli
         var result = Core.Session.Setup.Apply(
             setFrameRate: options.Value("fps") == "60" || options.Flag("fps60"),
             useGpu: options.Flag("gpu"),
-            undo: options.Flag("undo"));
+            undo: options.Flag("undo"),
+            expectedUser: options.Value("setup-user"));
 
         foreach (string line in result.Done) Console.WriteLine($"  done    {line}");
         foreach (string line in result.Skipped) Console.WriteLine($"  skipped {line}");
