@@ -66,7 +66,7 @@ internal static partial class Cli
         switch (command)
         {
             case "__seat-host":
-                return Seat.SeatHost.Run();
+                return Seat.SeatHost.Run(rest);
             case "__seat-shell":
                 return Seat.SeatShell.Run();
             case "__desktop-worker":
@@ -355,7 +355,7 @@ internal static partial class Cli
             KeepSeatOnExit = options.Flag("keep"),
             PromptForCredentials = options.Flag("sign-in"),
             ConfigureBackgroundRendering = !options.Flag("no-background-rendering"),
-            UseAnodeShell = options.Flag("anode-shell")
+            UseAnodeShell = !options.Flag("native-shell")
         };
         return AnodeDaemon.Run(seat);
     }
@@ -375,8 +375,8 @@ internal static partial class Cli
                 if (options.Value("width") is not null || options.Value("height") is not null || options.Value("scale") is not null)
                     Console.Error.WriteLine("Anode is already running, so --width, --height and --scale do not apply. Change the running seat's display "
                         + "with `anode display WIDTHxHEIGHT [--scale N]` while holding the desktop lease.");
-                if (options.Flag("anode-shell"))
-                    Console.Error.WriteLine("Anode is already running, so --anode-shell does not apply. Run `anode quit`, then start it again with `anode start --anode-shell`.");
+                if (options.Flag("anode-shell") || options.Flag("native-shell"))
+                    Console.Error.WriteLine("Anode is already running, so the shell selection does not apply. Run `anode quit`, then start it again with the desired shell option.");
                 return Report(await RequestAsync(already, "seat.start", timeoutMs: 180_000));
             }
         }
@@ -849,7 +849,7 @@ internal static partial class Cli
         string? Notes, int Words, string[]? Options);
 
     private const string SeatOptionList =
-        "hidden width# height# scale# no-scaling audio clipboard winkeys control sign-in no-background-rendering state-dir= keep anode-shell";
+        "hidden width# height# scale# no-scaling audio clipboard winkeys control sign-in no-background-rendering state-dir= keep anode-shell native-shell";
 
     private static CommandHelp Row(string group, string names, string? options, int words, string? notes,
         params (string Usage, string Text)[] lines) =>
@@ -874,8 +874,8 @@ internal static partial class Cli
             + Links.Connecting,
             ("anode configure [auto|codex|claude|both] [--no-skill]", "register Codex/Claude Code and the skill; restart the agent")),
         Row("Start here", "start", SeatOptionList, 0,
-            "If Anode is already running, start brings its seat up if needed and ignores the options. --sign-in needs a "
-            + "visible viewer and a new daemon.",
+            "Anode Shell is the default and mediates administrator launches from its desktop. --native-shell keeps the Windows shell instead. "
+            + "If Anode is already running, start brings its seat up if needed and ignores shell options. --sign-in needs a visible viewer and a new daemon.",
             ("anode start --hidden", "start the seat in the background; returns when it is ready"),
             ("anode start [options]", "the same, with the viewer open unless --hidden")),
         Row("Start here", "capabilities", null, 0,
@@ -1081,7 +1081,8 @@ internal static partial class Cli
         ("--no-background-rendering", "leave the per-user RDP rendering preference unchanged"),
         ("--state-dir PATH", "absolute directory for logs when starting a new daemon"),
         ("--keep", "leave the seat running when Anode exits"),
-        ("--anode-shell", "use Anode Shell as the child session's desktop instead of the Windows shell")
+        ("--anode-shell", "legacy alias; Anode Shell is already the default"),
+        ("--native-shell", "use the Windows shell instead of Anode Shell; automatic elevation mediation is disabled")
     };
 
     private const int HelpWidth = 100, UsageColumn = 29;
@@ -1288,6 +1289,8 @@ internal static partial class Cli
                 throw new UsageException("--fps accepts only 60.");
             case "start" or "up" when options.Flag("sign-in") && options.Flag("hidden"):
                 throw new UsageException("--sign-in requires a visible viewer; remove --hidden.");
+            case "start" or "up" when options.Flag("native-shell") && options.Flag("anode-shell"):
+                throw new UsageException("Choose either --native-shell or --anode-shell, not both.");
             case "control" when words.Count == 1 && words[0].ToLowerInvariant() is not ("take" or "give"):
                 throw new UsageException($"control takes take or give, not '{words[0]}'.");
             case "click" when words.Count == 1 || !words.All(IsInteger):
