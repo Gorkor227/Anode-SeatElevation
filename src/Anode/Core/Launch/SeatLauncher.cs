@@ -24,6 +24,8 @@ internal static class SeatLauncher
     private const int TaskRunLevelHighest = 1;
     private const int TaskRunUseSessionId = 0x4;
 
+    internal static int RunLevel(bool elevated) => elevated ? TaskRunLevelHighest : TaskRunLevelLua;
+
     public static void LaunchInSession(
         uint sessionId,
         string executable,
@@ -72,7 +74,7 @@ internal static class SeatLauncher
 
             task.Principal.UserId = account;
             task.Principal.LogonType = TaskLogonInteractiveToken;
-            task.Principal.RunLevel = elevated ? TaskRunLevelHighest : TaskRunLevelLua;
+            task.Principal.RunLevel = RunLevel(elevated);
 
             action = task.Actions.Create(TaskActionExec);
             dynamic exec = action;
