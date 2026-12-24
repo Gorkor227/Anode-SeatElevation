@@ -9,11 +9,11 @@ namespace Anode.Core.Launch;
 /// A process in the parent session cannot simply <c>Process.Start</c> something into
 /// another session: the child would inherit the parent's session id. The Task
 /// Scheduler can, through <c>IRegisteredTask::RunEx</c> with TASK_RUN_USE_SESSION_ID, as
-/// the same interactive user. The caller chooses the task's run level: ordinary tasks use
-/// the limited token, while the Seat host and explicitly elevated targets use the account's
-/// highest available token. The Seat host then starts everything else itself, because it is
-/// already in the right session, except Steam: the Seat host starts that on the user's desktop
-/// when a game needs it (see SteamLaunch).
+/// the same interactive user. Ordinary Seat Host launches use the account's limited token.
+/// The explicit elevated-launch helper uses the highest available token only after it has
+/// been approved through the Windows UAC flow. The Seat Host starts everything else itself,
+/// because it is already in the right session, except Steam: the Seat Host starts that on the
+/// user's desktop when a game needs it (see SteamLaunch).
 /// </summary>
 internal static class SeatLauncher
 {
