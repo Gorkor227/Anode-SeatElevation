@@ -94,8 +94,9 @@ The verified seat host keeps the native Windows Explorer desktop in the child se
 administrator account, it restarts only that session's Explorer with the account's highest available
 token. Win32 applications double-clicked from the Seat desktop inherit that token, so they do not
 need a separate Anode confirmation or a per-launch UAC prompt. The parent desktop, machine-wide UAC
-policy, Anode daemon and seat host remain unchanged and unelevated. Applications launched by this
-Explorer may also run elevated even when their own manifest does not request it; brokered or
+policy and parent desktop remain unchanged. The Anode daemon stays unelevated; the Seat Host
+and Explorer run with the account's highest available token. Applications launched by this Explorer
+may also run elevated even when their own manifest does not request it; brokered or
 single-instance apps may reuse an already-running process and keep that process's token.
 
 Use `--anode-shell` only when you explicitly want the alternative Anode desktop and its
